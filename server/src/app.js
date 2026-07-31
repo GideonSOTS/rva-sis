@@ -9,7 +9,7 @@ app.use(cors()); // Middleware to enable CORS (Cross-Origin Resource Sharing)
 
 // Health check route
 app.get("/api/health", (req, res) => {
-  res.json({ status: "OK" });
+  res.json({ status: "Ok" });
 });
 
 // Optional test route
