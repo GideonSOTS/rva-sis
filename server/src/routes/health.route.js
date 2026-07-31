@@ -4,6 +4,6 @@ import { optionalHealthCheck } from "../controllers/health.controllers.js";
 
 const router = express.Router();
 
-router.get("/health", optionalHealthCheck);
+router.get("/health", optionalHealthCheck); // You have a choice of route
 
 export default router;
