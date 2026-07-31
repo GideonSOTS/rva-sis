@@ -1,7 +1,7 @@
 import express from "express"; // Import the Express framework
 import cors from "cors"; // Import the CORS middleware to handle cross-origin requests
 
-import healthRoutes from "./routes/health.route.js"
+import healthRoutes from "./modules/health/health.route.js"
 
 const app = express(); // Create an instance of the Express application
 
