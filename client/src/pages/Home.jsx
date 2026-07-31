@@ -12,7 +12,7 @@ export default function Home() {
     useEffect(() => {
         async function checkHealth() {
             try {
-                const response = await fetch("/api/health");
+                const response = await fetch("/api/Health");
 
                 if (!response.ok) {
                     throw new Error("Server error");
