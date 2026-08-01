@@ -1,0 +1,53 @@
+[33mcommit e245ed1dcb5f87ca9f2e0da9a70d62e6376248ca[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m)[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Sat Aug 1 18:48:55 2026 +0100
+
+    More Refactoring and Prisma Setup
+
+[33mcommit 4666a85108c7c53aea1caa79d55e2375d4bf5a8b[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Fri Jul 31 18:06:39 2026 +0100
+
+    Enterprise Grade Code Refactor
+
+[33mcommit ee861ee3086490010acba14b820c131fbba820d3[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Fri Jul 31 06:05:18 2026 +0100
+
+    Refactored app.js 1
+
+[33mcommit 8ca8ce9e53d9ae36aa04e445794693175f14e3ae[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Fri Jul 31 06:02:49 2026 +0100
+
+    Refactored app.js
+
+[33mcommit 7b1b434f97d022ea8948281377aef040a1e725fe[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Fri Jul 31 04:11:36 2026 +0100
+
+     Vital Comments on code line
+
+[33mcommit 677c4f0aa0a1ec7d30b9f8bb81bd1d61ee54c0cc[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Wed Jul 29 16:16:31 2026 +0100
+
+    Connect React frontend to Express backend
+
+[33mcommit 20df7dc1786db4587d9082677f2ce4bb54be2d13[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Wed Jul 29 02:35:35 2026 +0100
+
+    Create Express backend and health endpoint
+
+[33mcommit fea76df89ebe57c48ca3f4426476034efb2d1870[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Wed Jul 29 00:57:50 2026 +0100
+
+    Set up React application with Vite and Tailwind CSS
+
+[33mcommit 74b10f96276f09f35b181fc2e758be691230d660[m
+Author: Gideon Israel Yamusa <gideonisrael94@gmail.com>
+Date:   Tue Jul 28 14:46:05 2026 +0100
+
+    Initial project structure
