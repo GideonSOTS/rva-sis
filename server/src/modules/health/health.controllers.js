@@ -1,4 +1,4 @@
-import { getHealthStatus } from "../health/health.service.js";
+import {getHealthStatus} from "./health.service.js";
 
 export function healthCheck (req, res) {
     const data = getHealthStatus();
