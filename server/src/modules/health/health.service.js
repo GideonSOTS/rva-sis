@@ -1,5 +1,9 @@
-export function getHealthStatus() {
+import prisma from "../../lib/prisma.js";
+export async function getHealthStatus() {
+    await prisma.$queryRaw`SELECT 1`;
+
     return {
-        status: "Ok..."
+        status: "ok",
+        database: "connected"
     };
 }
