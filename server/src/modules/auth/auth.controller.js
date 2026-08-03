@@ -1,7 +1,9 @@
-import { 
+import {
     checkAuthService,
-    registerUserService
- } from "./auth.service.js";
+    registerUserService,
+} from "./auth.service.js";
+
+import { validateRegistration } from "./auth.validation.js";
 
 export async function checkAuth(req, res) {
     const response = await checkAuthService();
@@ -10,15 +12,29 @@ export async function checkAuth(req, res) {
 }
 
 export async function registerUser(req, res) {
+    const validationError = validateRegistration(req.body);
+
+    if (validationError) {
+        return res.status(400).json({
+            message: validationError,
+        });
+    }
+
     try {
         const user = await registerUserService(req.body);
 
-        res.status(201).json(user);
+        return res.status(201).json(user);
     } catch (error) {
+        if (error.message === "EMAIL_EXISTS") {
+            return res.status(409).json({
+                message: "Email already exists.",
+            });
+        }
+
         console.error(error);
 
-        res.status(500).json({
-            message: "Registration failed",
+        return res.status(500).json({
+            message: "Internal server error.",
         });
     }
 }
