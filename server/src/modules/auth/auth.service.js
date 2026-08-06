@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import prisma from "../../lib/prisma.js";
-
+import jwt from "jsonwebtoken";
+import { findUserByEmail } from "./auth.repository.js";
 
 export async function checkAuthService() {
     return {
@@ -28,5 +29,43 @@ export async function registerUserService(data) {
         name: user.name,
         email: user.email,
         role: user.role,
+    };
+}
+
+export async function loginUserService(data) {
+    const user = await findUserByEmail(data.email);
+
+    if (!user) {
+        throw new Error("INVALID_CREDENTIALS");
+    }
+
+    const passwordMatches = await bcrypt.compare(
+        data.password,
+        user.passwordHash
+    );
+
+    if (!passwordMatches) {
+        throw new Error("INVALID_CREDENTIALS");
+    }
+
+    const token = jwt.sign(
+        {
+            userId: user.id,
+            role: user.role,
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: process.env.JWT_EXPIRES_IN,
+        }
+    );
+
+    return {
+        token,
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+        },
     };
 }
