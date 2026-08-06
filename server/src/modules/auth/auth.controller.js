@@ -3,7 +3,7 @@ import {
     registerUserService,
 } from "./auth.service.js";
 
-import { validateRegistration } from "./auth.validation.js";
+import { registerSchema } from "./auth.validation.js";
 
 export async function checkAuth(req, res) {
     const response = await checkAuthService();
@@ -12,16 +12,19 @@ export async function checkAuth(req, res) {
 }
 
 export async function registerUser(req, res) {
-    const validationError = validateRegistration(req.body);
+    const validationResult =
+    registerSchema.safeParse(req.body);
 
-    if (validationError) {
-        return res.status(400).json({
-            message: validationError,
-        });
-    }
+if (!validationResult.success) {
+    return res.status(400).json({
+        message: "Validation failed.",
+        errors: validationResult.error.flatten(),
+    });
+}
+
 
     try {
-        const user = await registerUserService(req.body);
+      const user = await registerUserService(validationResult.data);
 
         return res.status(201).json(user);
     } catch (error) {

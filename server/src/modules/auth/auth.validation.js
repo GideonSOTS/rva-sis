@@ -1,19 +1,23 @@
-export function validateRegistration(data) {
-    if (!data.name) {
-        return "Name is required.";
-    }
+import { z } from "zod";
 
-    if (!data.email) {
-        return "Email is required.";
-    }
+export const registerSchema = z.object({
+    name: z
+        .string()
+        .trim()
+        .min(2, "Name must contain at least 2 characters."),
 
-    if (!data.password) {
-        return "Password is required.";
-    }
+    email: z
+        .string()
+        .trim()
+        .email("Please provide a valid email address."),
 
-    if (!data.role) {
-        return "Role is required.";
-    }
+    password: z
+        .string()
+        .min(8, "Password must be at least 8 characters long."),
 
-    return null;
-}
+    role: z.enum([
+        "ADMIN",
+        "TEACHER",
+        "PARENT",
+    ]),
+});
