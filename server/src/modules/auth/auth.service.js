@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import prisma from "../../lib/prisma.js";
-import jwt from "jsonwebtoken";
+import { generateAccessToken } from "../../config/jwt.js";
 import { findUserByEmail } from "./auth.repository.js";
 
 export async function checkAuthService() {
@@ -48,16 +48,11 @@ export async function loginUserService(data) {
         throw new Error("INVALID_CREDENTIALS");
     }
 
-    const token = jwt.sign(
-        {
-            userId: user.id,
-            role: user.role,
-        },
-        process.env.JWT_SECRET,
-        {
-            expiresIn: process.env.JWT_EXPIRES_IN,
-        }
-    );
+   const token = generateAccessToken({
+    userId: user.id,
+    role: user.role,
+});
+
 
     return {
         token,
