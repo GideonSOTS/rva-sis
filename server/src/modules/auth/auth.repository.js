@@ -8,6 +8,14 @@ export async function findUserByEmail(email) {
     });
 }
 
+export async function findUserById(id) {
+    return prisma.user.findUnique({
+        where: {
+            id,
+        },
+    });
+}
+
 export async function createUser(data) {
     return prisma.user.create({
         data,

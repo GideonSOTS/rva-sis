@@ -3,6 +3,7 @@ import prisma from "../../lib/prisma.js";
 import { generateAccessToken } from "../../config/jwt.js";
 import { findUserByEmail } from "./auth.repository.js";
 
+
 export async function checkAuthService() {
     return {
         message: "Authentication module is working"
