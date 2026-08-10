@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 
 import {healthRoutes} from "./modules/health/index.js"; // Import the healthRoutes from the health module
 import { authRoutes } from "./modules/auth/index.js";
+import { studentRoutes } from "./modules/students/index.js";
 
 const app = express(); // Create an instance of the Express application
 
@@ -15,5 +16,6 @@ app.use(cookieParser());
 // Health check route
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/students", studentRoutes);
 
 export default app;
