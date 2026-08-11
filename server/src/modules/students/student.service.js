@@ -1,5 +1,30 @@
-export async function checkStudentService() {
+import { createStudent } from "./student.repository.js";
+
+export async function createStudentService(data) {
+    const student = await createStudent({
+        admissionNo: data.admissionNo,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        middleName: data.middleName,
+        dateOfBirth: data.dateOfBirth
+            ? new Date(data.dateOfBirth)
+            : null,
+        gender: data.gender,
+        address: data.address,
+        status: data.status ?? "ACTIVE",
+    });
+
     return {
-        message: "Student module is working",
+        id: student.id,
+        admissionNo: student.admissionNo,
+        firstName: student.firstName,
+        lastName: student.lastName,
+        middleName: student.middleName,
+        dateOfBirth: student.dateOfBirth,
+        gender: student.gender,
+        address: student.address,
+        status: student.status,
+        createdAt: student.createdAt,
+        updatedAt: student.updatedAt,
     };
 }
