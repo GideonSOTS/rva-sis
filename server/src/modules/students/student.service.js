@@ -1,6 +1,20 @@
-import { createStudent } from "./student.repository.js";
+import { AppError } from "../../utils/AppError.js";
+import {
+    createStudent,
+    findStudentByAdmissionNo,
+} from "./student.repository.js";
 
 export async function createStudentService(data) {
+    const existingStudent =
+        await findStudentByAdmissionNo(data.admissionNo);
+
+    if (existingStudent) {
+        throw new AppError(
+            "Admission number already exists.",
+            409
+        );
+    }
+
     const student = await createStudent({
         admissionNo: data.admissionNo,
         firstName: data.firstName,

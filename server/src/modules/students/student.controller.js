@@ -7,7 +7,7 @@ export async function checkStudent(req, res) {
     });
 }
 
-export async function createStudent(req, res) {
+export async function createStudent(req, res, next) {
     const validationResult =
         createStudentSchema.safeParse(req.body);
 
@@ -27,11 +27,7 @@ export async function createStudent(req, res) {
             message: "Student created successfully.",
             student,
         });
-    } catch (rror) {
-        console.error(error);
-
-        return res.status(500).json({
-            message: "Internal server error.",
-        });
+    } catch (error) {
+        next(error);
     }
 }

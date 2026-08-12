@@ -1,6 +1,7 @@
 import express from "express"; // Import the Express framework
 import cors from "cors"; // Import the CORS middleware to handle cross-origin requests
 import cookieParser from "cookie-parser";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 import {healthRoutes} from "./modules/health/index.js"; // Import the healthRoutes from the health module
 import { authRoutes } from "./modules/auth/index.js";
@@ -13,9 +14,12 @@ app.use(cors()); // Middleware to enable CORS (Cross-Origin Resource Sharing)
 app.use(express.json()); // Middleware to parse incoming JSON requests
 app.use(cookieParser());
 
+
 // Health check route
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
+
+app.use(errorHandler);
 
 export default app;
