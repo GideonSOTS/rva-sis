@@ -13,3 +13,56 @@ export async function createStudent(data) {
         data,
     });
 }
+
+export async function findStudents({
+    skip,
+    take,
+    search,
+    status,
+}) {
+    const where = {};
+
+    if (search) {
+        where.OR = [
+            {
+                firstName: {
+                    contains: search,
+                },
+            },
+            {
+                lastName: {
+                    contains: search,
+                },
+            },
+            {
+                admissionNo: {
+                    contains: search,
+                },
+            },
+        ];
+    }
+
+    if (status) {
+        where.status = status;
+    }
+
+    const [students, total] = await Promise.all([
+        prisma.student.findMany({
+            where,
+            skip,
+            take,
+            orderBy: {
+                createdAt: "desc",
+            },
+        }),
+
+        prisma.student.count({
+            where,
+        }),
+    ]);
+
+    return {
+        students,
+        total,
+    };
+}

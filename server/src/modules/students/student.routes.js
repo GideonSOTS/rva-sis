@@ -1,8 +1,8 @@
 import express from "express";
 
 import {
-    checkStudent,
     createStudent,
+    getStudents,
 } from "./student.controller.js";
 
 import { authenticate } from "../../middleware/authenticate.js";
@@ -10,7 +10,12 @@ import { authorize } from "../../middleware/authorize.js";
 
 const router = express.Router();
 
-router.get("/", checkStudent);
+router.get(
+    "/",
+    authenticate,
+    authorize("ADMIN", "TEACHER"),
+    getStudents
+);
 
 router.post(
     "/",

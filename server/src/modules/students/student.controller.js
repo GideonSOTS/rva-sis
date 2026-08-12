@@ -1,11 +1,12 @@
-import { createStudentService } from "./student.service.js";
-import { createStudentSchema } from "./student.validation.js";
+import {
+    createStudentService,
+    getStudentsService,
+} from "./student.service.js";
 
-export async function checkStudent(req, res) {
-    return res.status(200).json({
-        message: "Student module is working.",
-    });
-}
+import {
+    createStudentSchema,
+    getStudentsSchema,
+} from "./student.validation.js";
 
 export async function createStudent(req, res, next) {
     const validationResult =
@@ -27,6 +28,28 @@ export async function createStudent(req, res, next) {
             message: "Student created successfully.",
             student,
         });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getStudents(req, res, next) {
+    const validationResult =
+        getStudentsSchema.safeParse(req.query);
+
+    if (!validationResult.success) {
+        return res.status(400).json({
+            message: "Invalid query parameters.",
+            errors: validationResult.error.flatten(),
+        });
+    }
+
+    try {
+        const result = await getStudentsService(
+            validationResult.data
+        );
+
+        return res.status(200).json(result);
     } catch (error) {
         next(error);
     }

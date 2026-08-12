@@ -2,6 +2,7 @@ import { AppError } from "../../utils/AppError.js";
 import {
     createStudent,
     findStudentByAdmissionNo,
+    findStudents
 } from "./student.repository.js";
 
 export async function createStudentService(data) {
@@ -40,5 +41,31 @@ export async function createStudentService(data) {
         status: student.status,
         createdAt: student.createdAt,
         updatedAt: student.updatedAt,
+    };
+}
+
+export async function getStudentsService({
+    page,
+    limit,
+    search,
+    status,
+}) {
+    const skip = (page - 1) * limit;
+
+    const { students, total } = await findStudents({
+        skip,
+        take: limit,
+        search,
+        status,
+    });
+
+    return {
+        students,
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit),
+        },
     };
 }
