@@ -1,3 +1,7 @@
+/**
+ * Repository interfaces express and prisma
+ */
+
 import prisma from "../../lib/prisma.js";
 
 export async function findStudentByAdmissionNo(admissionNo) {
@@ -7,6 +11,15 @@ export async function findStudentByAdmissionNo(admissionNo) {
         },
     });
 }
+
+export async function findStudentById(id) {
+    return prisma.student.findUnique({
+        where: {
+            id,
+        },
+    });
+}
+
 
 export async function createStudent(data) {
     return prisma.student.create({

@@ -2,6 +2,7 @@ import express from "express";
 
 import {
     createStudent,
+    getStudentById,
     getStudents,
 } from "./student.controller.js";
 
@@ -17,11 +18,20 @@ router.get(
     getStudents
 );
 
+router.get(
+    "/:id",
+    authenticate,
+    authorize("ADMIN", "TEACHER"),
+    getStudentById
+);
+
 router.post(
     "/",
     authenticate,
     authorize("ADMIN"),
     createStudent
 );
+
+
 
 export default router;

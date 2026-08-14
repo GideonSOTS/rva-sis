@@ -2,8 +2,9 @@ import { AppError } from "../../utils/AppError.js";
 import {
     createStudent,
     findStudentByAdmissionNo,
+    findStudentById,
     findStudents
-} from "./student.repository.js";
+    } from "./student.repository.js";
 
 export async function createStudentService(data) {
     const existingStudent =
@@ -68,4 +69,17 @@ export async function getStudentsService({
             totalPages: Math.ceil(total / limit),
         },
     };
+}
+
+export async function getStudentByIdService(id) {
+    const student = await findStudentById(id);
+
+    if (!student) {
+        throw new AppError(
+            "Student not found.",
+            404
+        );
+    }
+
+    return student;
 }
