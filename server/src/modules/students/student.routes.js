@@ -4,6 +4,7 @@ import {
     createStudent,
     getStudentById,
     getStudents,
+    updateStudent
 } from "./student.controller.js";
 
 import { authenticate } from "../../middleware/authenticate.js";
@@ -32,6 +33,11 @@ router.post(
     createStudent
 );
 
-
+router.patch(
+    "/:id",
+    authenticate,
+    authorize("ADMIN"),
+    updateStudent
+)
 
 export default router;

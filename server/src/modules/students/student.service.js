@@ -3,7 +3,8 @@ import {
     createStudent,
     findStudentByAdmissionNo,
     findStudentById,
-    findStudents
+    findStudents,
+    updateStudent
     } from "./student.repository.js";
 
 export async function createStudentService(data) {
@@ -82,4 +83,43 @@ export async function getStudentByIdService(id) {
     }
 
     return student;
+}
+
+export async function updateStudentService(id, data) {
+    const existingStudent = await findStudentById(id);
+
+    if (!existingStudent) {
+        throw new AppError(
+            "Student not found.",
+            404
+        );
+    }
+
+    if (
+        data.admissionNo &&
+        data.admissionNo !== existingStudent.admissionNo
+    ) {
+        const duplicateStudent =
+            await findStudentByAdmissionNo(
+                data.admissionNo
+            );
+
+        if (duplicateStudent) {
+            throw new AppError(
+                "Admission number already exists.",
+                409
+            );
+        }
+    }
+
+    const updateData = {
+        ...data,
+    };
+
+    if (data.dateOfBirth) {
+        updateData.dateOfBirth =
+            new Date(data.dateOfBirth);
+    }
+
+    return updateStudent(id, updateData);
 }

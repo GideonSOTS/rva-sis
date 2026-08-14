@@ -79,3 +79,12 @@ export async function findStudents({
         total,
     };
 }
+
+export async function updateStudent(id, data) {
+    return prisma.student.update({
+        where: {
+            id,
+        },
+        data,
+    });
+}

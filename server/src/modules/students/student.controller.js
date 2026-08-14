@@ -1,12 +1,14 @@
 import {
     createStudentService,
     getStudentByIdService,
-    getStudentsService
+    getStudentsService,
+    updateStudentService
     } from "./student.service.js";
 
 import {
     createStudentSchema,
     getStudentsSchema,
+    updateStudentSchema
 } from "./student.validation.js";
 
 export async function createStudent(req, res, next) {
@@ -69,6 +71,40 @@ export async function getStudentById(req, res, next) {
         const student = await getStudentByIdService(id);
 
         return res.status(200).json({
+            student,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function updateStudent(req, res, next) {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid student ID.",
+        });
+    }
+
+    const validationResult =
+        updateStudentSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+        return res.status(400).json({
+            message: "Validation failed.",
+            errors: validationResult.error.flatten(),
+        });
+    }
+
+    try {
+        const student = await updateStudentService(
+            id,
+            validationResult.data
+        );
+
+        return res.status(200).json({
+            message: "Student updated successfully.",
             student,
         });
     } catch (error) {

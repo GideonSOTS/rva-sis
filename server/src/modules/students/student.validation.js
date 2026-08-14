@@ -1,3 +1,8 @@
+/**
+ * Validation 
+ */
+
+
 import { z } from "zod";
 
 export const createStudentSchema = z.object({
@@ -65,3 +70,55 @@ export const getStudentsSchema = z.object({
         .trim()
         .optional(),
 });
+
+export const updateStudentSchema = z
+    .object({
+        admissionNo: z
+            .string()
+            .trim()
+            .min(1, "Admission number cannot be empty.")
+            .optional(),
+
+        firstName: z
+            .string()
+            .trim()
+            .min(2, "First name must contain at least 2 characters.")
+            .optional(),
+
+        lastName: z
+            .string()
+            .trim()
+            .min(2, "Last name must contain at least 2 characters.")
+            .optional(),
+
+        middleName: z
+            .string()
+            .trim()
+            .optional(),
+
+        dateOfBirth: z
+            .string()
+            .optional(),
+
+        gender: z
+            .string()
+            .trim()
+            .min(1, "Gender cannot be empty.")
+            .optional(),
+
+        address: z
+            .string()
+            .trim()
+            .optional(),
+
+        status: z
+            .string()
+            .trim()
+            .optional(),
+    })
+    .refine(
+        (data) => Object.keys(data).length > 0,
+        {
+            message: "At least one field must be provided.",
+        }
+    );
