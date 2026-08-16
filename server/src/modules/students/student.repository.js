@@ -33,7 +33,12 @@ export async function findStudents({
     search,
     status,
 }) {
-    const where = {};
+   const where = {
+    status: {
+        not: "ARCHIVED",
+    },
+};
+
 
     if (search) {
         where.OR = [
@@ -55,9 +60,13 @@ export async function findStudents({
         ];
     }
 
-    if (status) {
-        where.status = status;
-    }
+   if (status) {
+    where.status = status;
+} else {
+    where.status = {
+        not: "ARCHIVED",
+    };
+}
 
     const [students, total] = await Promise.all([
         prisma.student.findMany({
@@ -86,5 +95,16 @@ export async function updateStudent(id, data) {
             id,
         },
         data,
+    });
+}
+
+export async function archiveStudent(id) {
+    return prisma.student.update({
+        where: {
+            id,
+        },
+        data: {
+            status: "ARCHIVED",
+        },
     });
 }

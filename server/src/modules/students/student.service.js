@@ -1,5 +1,6 @@
 import { AppError } from "../../utils/AppError.js";
 import {
+    archiveStudent,
     createStudent,
     findStudentByAdmissionNo,
     findStudentById,
@@ -122,4 +123,24 @@ export async function updateStudentService(id, data) {
     }
 
     return updateStudent(id, updateData);
+}
+
+export async function archiveStudentService(id) {
+    const student = await findStudentById(id);
+
+    if (!student) {
+        throw new AppError(
+            "Student not found.",
+            404
+        );
+    }
+
+    if (student.status === "ARCHIVED") {
+        throw new AppError(
+            "Student is already archived.",
+            409
+        );
+    }
+
+    return archiveStudent(id);
 }

@@ -1,4 +1,5 @@
 import {
+    archiveStudentService,
     createStudentService,
     getStudentByIdService,
     getStudentsService,
@@ -105,6 +106,27 @@ export async function updateStudent(req, res, next) {
 
         return res.status(200).json({
             message: "Student updated successfully.",
+            student,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function deleteStudent(req, res, next) {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+            message: "Invalid student ID.",
+        });
+    }
+
+    try {
+        const student = await archiveStudentService(id);
+
+        return res.status(200).json({
+            message: "Student archived successfully.",
             student,
         });
     } catch (error) {

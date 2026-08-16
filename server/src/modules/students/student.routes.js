@@ -2,6 +2,7 @@ import express from "express";
 
 import {
     createStudent,
+    deleteStudent,
     getStudentById,
     getStudents,
     updateStudent
@@ -40,4 +41,10 @@ router.patch(
     updateStudent
 )
 
+router.delete(
+    "/:id",
+    authenticate,
+    authorize("ADMIN"),
+    deleteStudent
+);
 export default router;
