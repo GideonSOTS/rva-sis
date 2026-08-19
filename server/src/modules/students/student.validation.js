@@ -122,3 +122,24 @@ export const updateStudentSchema = z
             message: "At least one field must be provided.",
         }
     );
+
+    export const createStudentParentSchema = z.object({
+    parentId: z.coerce.number().int().positive(),
+
+    relationship: z
+        .string()
+        .trim()
+        .min(2, "Relationship is required.")
+        .max(50),
+
+    phone: z
+        .string()
+        .trim()
+        .min(7)
+        .max(20)
+        .optional(),
+
+    isPrimary: z
+        .boolean()
+        .default(false),
+});

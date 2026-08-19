@@ -1,12 +1,15 @@
 import {
+    addStudentParentService,
     archiveStudentService,
     createStudentService,
     getStudentByIdService,
+    getStudentParentsService,
     getStudentsService,
-    updateStudentService
+    updateStudentService,
     } from "./student.service.js";
 
 import {
+    createStudentParentSchema,
     createStudentSchema,
     getStudentsSchema,
     updateStudentSchema
@@ -128,6 +131,62 @@ export async function deleteStudent(req, res, next) {
         return res.status(200).json({
             message: "Student archived successfully.",
             student,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function addStudentParent(req, res, next) {
+    const studentId = Number(req.params.id);
+
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+        return res.status(400).json({
+            message: "Invalid student ID.",
+        });
+    }
+
+    const validationResult =
+        createStudentParentSchema.safeParse(req.body);
+
+    if (!validationResult.success) {
+        return res.status(400).json({
+            message: "Validation failed.",
+            errors: validationResult.error.flatten(),
+        });
+    }
+
+    try {
+        const relationship =
+            await addStudentParentService(
+                studentId,
+                validationResult.data
+            );
+
+        return res.status(201).json({
+            message: "Parent linked to student successfully.",
+            relationship,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function getStudentParents(req, res, next) {
+    const studentId = Number(req.params.id);
+
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+        return res.status(400).json({
+            message: "Invalid student ID.",
+        });
+    }
+
+    try {
+        const parents =
+            await getStudentParentsService(studentId);
+
+        return res.status(200).json({
+            parents,
         });
     } catch (error) {
         next(error);

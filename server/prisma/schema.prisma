@@ -25,37 +25,10 @@ model User {
   name         String
   role         Role
 
+  studentParents StudentParent[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  parentProfile ParentProfile?
-}
-
-model ParentProfile {
-  id        Int      @id @default(autoincrement())
-  userId    Int      @unique
-  phone     String?
-  address   String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user     User            @relation(fields: [userId], references: [id])
-  students ParentStudent[]
-}
-
-model ParentStudent {
-  id           Int      @id @default(autoincrement())
-  parentId     Int
-  studentId    Int
-  relationship String
-  isPrimary    Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  parent  ParentProfile @relation(fields: [parentId], references: [id])
-  student Student       @relation(fields: [studentId], references: [id])
-
-  @@unique([parentId, studentId])
 }
 
 model Student {
@@ -68,8 +41,28 @@ model Student {
   gender      String
   address     String?
   status      String    @default("ACTIVE")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
 
-  parents ParentStudent[]
+  studentParents StudentParent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StudentParent {
+  id Int @id @default(autoincrement())
+
+  studentId Int
+  parentId  Int
+
+  relationship String
+  phone        String?
+  isPrimary    Boolean @default(false)
+
+  student Student @relation(fields: [studentId], references: [id])
+  parent  User    @relation(fields: [parentId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, parentId])
 }

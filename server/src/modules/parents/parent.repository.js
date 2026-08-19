@@ -1,15 +1,10 @@
 import prisma from "../../lib/prisma.js";
 
-export async function createParentProfile(data) {
-    return prisma.parentProfile.create({
-        data,
-    });
-}
-
-export async function findParentProfileByUserId(userId) {
-    return prisma.parentProfile.findUnique({
+export async function findParentById(parentId) {
+    return prisma.user.findFirst({
         where: {
-            userId,
+            id: parentId,
+            role: "PARENT",
         },
     });
 }

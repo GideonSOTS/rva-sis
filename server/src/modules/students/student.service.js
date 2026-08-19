@@ -5,8 +5,13 @@ import {
     findStudentByAdmissionNo,
     findStudentById,
     findStudents,
-    updateStudent
+    updateStudent,
+    findStudentParent,
+    createStudentParentWithPrimaryHandling,
+    findStudentParents
     } from "./student.repository.js";
+
+import { findParentById } from "../parents/parent.repository.js";
 
 export async function createStudentService(data) {
     const existingStudent =
@@ -143,4 +148,64 @@ export async function archiveStudentService(id) {
     }
 
     return archiveStudent(id);
+}
+
+
+export async function addStudentParentService(
+    studentId,
+    data
+) {
+    const student = await findStudentById(studentId);
+
+    if (!student) {
+        throw new AppError(
+            "Student not found.",
+            404
+        );
+    }
+
+    const parent = await findParentById(data.parentId);
+
+    if (!parent) {
+        throw new AppError(
+            "Parent not found.",
+            404
+        );
+    }
+
+    const existingRelationship =
+        await findStudentParent(
+            studentId,
+            data.parentId
+        );
+
+    if (existingRelationship) {
+        throw new AppError(
+            "This parent is already linked to the student.",
+            409
+        );
+    }
+
+  return createStudentParentWithPrimaryHandling({
+    studentId,
+    parentId: data.parentId,
+    relationship: data.relationship,
+    phone: data.phone,
+    isPrimary: data.isPrimary,
+});
+
+}
+
+
+export async function getStudentParentsService(studentId) {
+    const student = await findStudentById(studentId);
+
+    if (!student) {
+        throw new AppError(
+            "Student not found.",
+            404
+        );
+    }
+
+    return findStudentParents(studentId);
 }

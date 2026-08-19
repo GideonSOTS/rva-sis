@@ -108,3 +108,73 @@ export async function archiveStudent(id) {
         },
     });
 }
+
+export async function findStudentParent(
+    studentId,
+    parentId
+) {
+    return prisma.studentParent.findUnique({
+        where: {
+            studentId_parentId: {
+                studentId,
+                parentId,
+            },
+        },
+    });
+}
+
+export async function createStudentParent(data) {
+    return prisma.studentParent.create({
+        data,
+    });
+}
+
+export async function findStudentParents(studentId) {
+    return prisma.studentParent.findMany({
+        where: {
+            studentId,
+        },
+        orderBy: {
+            isPrimary: "desc",
+        },
+        include: {
+            parent: {
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    role: true,
+                },
+            },
+        },
+    });
+}
+export async function createStudentParentWithPrimaryHandling(data) {
+    return prisma.$transaction(async (tx) => {
+        if (data.isPrimary) {
+            await tx.studentParent.updateMany({
+                where: {
+                    studentId: data.studentId,
+                    isPrimary: true,
+                },
+                data: {
+                    isPrimary: false,
+                },
+            });
+        }
+
+        return tx.studentParent.create({
+            data,
+            include: {
+                parent: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        role: true,
+                    },
+                },
+            },
+        });
+    });
+}

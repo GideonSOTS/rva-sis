@@ -1,9 +1,11 @@
 import express from "express";
 
 import {
+    addStudentParent,
     createStudent,
     deleteStudent,
     getStudentById,
+    getStudentParents,
     getStudents,
     updateStudent
 } from "./student.controller.js";
@@ -18,6 +20,20 @@ router.get(
     authenticate,
     authorize("ADMIN", "TEACHER"),
     getStudents
+);
+
+router.get(
+    "/:id/parents",
+    authenticate,
+    authorize("ADMIN", "TEACHER"),
+    getStudentParents
+);
+
+router.post(
+    "/:id/parents",
+    authenticate,
+    authorize("ADMIN"),
+    addStudentParent
 );
 
 router.get(
