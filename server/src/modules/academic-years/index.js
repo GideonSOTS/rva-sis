@@ -1,0 +1,1 @@
+export { default as academicYearRoutes } from './academic-year.routes.js';

@@ -7,6 +7,7 @@ import {healthRoutes} from "./modules/health/index.js"; // Import the healthRout
 import { authRoutes } from "./modules/auth/index.js";
 import { studentRoutes } from "./modules/students/index.js";
 import {parentRoutes} from "./modules/parents/index.js"; // Import the parentRoutes from the parents module
+import {academicYearRoutes} from "./modules/academic-years/index.js";
 
 
 const app = express(); // Create an instance of the Express application
@@ -22,6 +23,8 @@ app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/parents", parentRoutes);
+app.use("/api/academic-years", academicYearRoutes
+);
 
 app.use(errorHandler);
 
