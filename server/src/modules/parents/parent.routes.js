@@ -1,19 +1,27 @@
-// import express from "express";
+import express from "express";
 
-// import {
-//     createParentProfile,
-// } from "./parent.controller.js";
+import {
+    getMyStudents, //parent view
+    getParentStudents // admin view
+} from "./parent.controller.js";
 
-// import { authenticate } from "../../middleware/authenticate.js";
-// import { authorize } from "../../middleware/authorize.js";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
 
-// const router = express.Router();
+export const router = express.Router();
 
-// router.post(
-//     "/profile",
-//     authenticate,
-//     authorize("ADMIN"),
-//     createParentProfile
-// );
+router.get(             // parent view of their wards
+    "/me/students",
+    authenticate,
+    authorize("PARENT"),
+    getMyStudents
+);
 
-// export default router;
+router.get(             // admin view of parent's wards
+    "/:id/students",
+    authenticate,
+    authorize("ADMIN"),
+    getParentStudents
+);
+
+export default router;

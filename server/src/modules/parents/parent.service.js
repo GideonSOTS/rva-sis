@@ -1,20 +1,32 @@
-// import { AppError } from "../../utils/AppError.js";
+import { AppError } from "../../utils/AppError.js";
 
-// import {
-//     createParentProfile,
-//     findParentProfileByUserId,
-// } from "./parent.repository.js";
+import {
+    findParentById,
+    findStudentsByParentId
+} from "./parent.repository.js";
 
-// export async function createParentProfileService(data) {
-//     const existingProfile =
-//         await findParentProfileByUserId(data.userId);
+export async function getParentStudentsService(parentId) {
+    const parent = await findParentById(parentId);
 
-//     if (existingProfile) {
-//         throw new AppError(
-//             "Parent profile already exists.",
-//             409
-//         );
-//     }
+    if (!parent) {
+        throw new AppError(
+            "Parent not found.",
+            404
+        );
+    }
 
-//     return createParentProfile(data);
-// }
+    return findStudentsByParentId(parentId);
+}
+
+export async function getMyStudentsService(parentId) {
+    const parent = await findParentById(parentId);
+
+    if (!parent) {
+        throw new AppError(
+            "Parent account not found.",
+            404
+        );
+    }
+
+    return findStudentsByParentId(parentId);
+}

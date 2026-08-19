@@ -8,3 +8,19 @@ export async function findParentById(parentId) {
         },
     });
 }
+
+export async function findStudentsByParentId(parentId) {
+    return prisma.studentParent.findMany({
+        where: {
+            parentId,
+        },
+        orderBy: {
+            student: {
+                firstName: "asc",
+            },
+        },
+        include: {
+            student: true,
+        },
+    });
+}

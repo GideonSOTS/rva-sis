@@ -2,11 +2,12 @@ import express from "express"; // Import the Express framework
 import cors from "cors"; // Import the CORS middleware to handle cross-origin requests
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middleware/errorHandler.js";
-// import parentRoutes from "./modules/parents/parent.routes.js";
 
 import {healthRoutes} from "./modules/health/index.js"; // Import the healthRoutes from the health module
 import { authRoutes } from "./modules/auth/index.js";
 import { studentRoutes } from "./modules/students/index.js";
+import {router} from "./modules/parents/parent.routes.js"
+
 
 const app = express(); // Create an instance of the Express application
 
@@ -20,7 +21,7 @@ app.use(cookieParser());
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
-// app.use("/api/parents", parentRoutes);
+app.use("/api/parents", router);
 
 app.use(errorHandler);
 
