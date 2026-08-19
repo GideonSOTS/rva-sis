@@ -27,9 +27,24 @@ model User {
 
   studentParents StudentParent[]
 
+  parentProfile ParentProfile?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model ParentProfile {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  phone     String?
+  address   String?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 
 model Student {
   id          Int       @id @default(autoincrement())

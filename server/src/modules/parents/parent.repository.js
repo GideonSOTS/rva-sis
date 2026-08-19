@@ -24,3 +24,26 @@ export async function findStudentsByParentId(parentId) {
         },
     });
 }
+
+export async function findParentProfileByUserId(userId) {
+    return prisma.parentProfile.findUnique({
+        where: {
+            userId,
+        },
+    });
+}
+
+export async function createParentProfile(data) {
+    return prisma.parentProfile.create({
+        data,
+    });
+}
+
+export async function updateParentProfile(userId, data) {
+    return prisma.parentProfile.update({
+        where: {
+            userId,
+        },
+        data,
+    });
+}

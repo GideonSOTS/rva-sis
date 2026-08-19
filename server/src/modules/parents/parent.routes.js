@@ -1,6 +1,9 @@
 import express from "express";
 
 import {
+    createMyParentProfile,
+    getMyParentProfile,
+    updateMyParentProfile,
     getMyStudents, //parent view
     getParentStudents // admin view
 } from "./parent.controller.js";
@@ -9,6 +12,27 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
 
 export const router = express.Router();
+
+router.post(
+    "/me/profile",
+    authenticate,
+    authorize("PARENT"),
+    createMyParentProfile
+);
+
+router.get(
+    "/me/profile",
+    authenticate,
+    authorize("PARENT"),
+    getMyParentProfile
+);
+
+router.patch(
+    "/me/profile",
+    authenticate,
+    authorize("PARENT"),
+    updateMyParentProfile
+);
 
 router.get(             // parent view of their wards
     "/me/students",
