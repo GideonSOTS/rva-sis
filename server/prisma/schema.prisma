@@ -34,17 +34,16 @@ model User {
 }
 
 model ParentProfile {
-  id        Int      @id @default(autoincrement())
-  userId    Int      @unique
-  phone     String?
-  address   String?
+  id      Int     @id @default(autoincrement())
+  userId  Int     @unique
+  phone   String?
+  address String?
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
-
 
 model Student {
   id          Int       @id @default(autoincrement())
@@ -58,6 +57,8 @@ model Student {
   status      String    @default("ACTIVE")
 
   studentParents StudentParent[]
+
+  enrollments Enrollment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -90,7 +91,9 @@ model AcademicYear {
   isCurrent Boolean  @default(false)
   status    String   @default("ACTIVE")
 
-  terms     Term[]
+  terms Term[]
+
+  enrollments Enrollment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -105,48 +108,76 @@ model Term {
   isCurrent      Boolean  @default(false)
   status         String   @default("ACTIVE")
 
-  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
 
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  enrollments Enrollment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([academicYearId, name])
 }
 
 model Class {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  level     String
-  status    String   @default("ACTIVE")
+  id     Int    @id @default(autoincrement())
+  name   String @unique
+  level  String
+  status String @default("ACTIVE")
 
-  subjects  ClassSubject[]
+  subjects ClassSubject[]
+
+  enrollments Enrollment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Subject {
-  id        Int      @id @default(autoincrement())
-  name      String
-  code      String   @unique
-  status    String   @default("ACTIVE")
+  id     Int    @id @default(autoincrement())
+  name   String
+  code   String @unique
+  status String @default("ACTIVE")
 
-  classes   ClassSubject[]
+  classes ClassSubject[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model ClassSubject {
-  id        Int      @id @default(autoincrement())
+  id        Int @id @default(autoincrement())
   classId   Int
   subjectId Int
 
-  class     Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
 
-  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
   @@unique([classId, subjectId])
+}
+
+model Enrollment {
+  id Int @id @default(autoincrement())
+
+  studentId      Int
+  classId        Int
+  academicYearId Int
+  termId         Int
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  class Class @relation(fields: [classId], references: [id])
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+
+  term Term @relation(fields: [termId], references: [id])
+
+  status String @default("ACTIVE")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, academicYearId, termId])
 }
