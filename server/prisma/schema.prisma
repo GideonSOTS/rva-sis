@@ -90,6 +90,25 @@ model AcademicYear {
   isCurrent Boolean  @default(false)
   status    String   @default("ACTIVE")
 
+  terms     Term[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Term {
+  id             Int      @id @default(autoincrement())
+  academicYearId Int
+  name           String
+  startDate      DateTime
+  endDate        DateTime
+  isCurrent      Boolean  @default(false)
+  status         String   @default("ACTIVE")
+
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([academicYearId, name])
 }

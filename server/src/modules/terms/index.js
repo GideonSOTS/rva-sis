@@ -1,0 +1,1 @@
+export { default as termRoutes } from './term.routes.js';
