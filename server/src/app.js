@@ -9,7 +9,8 @@ import { studentRoutes } from "./modules/students/index.js";
 import {parentRoutes} from "./modules/parents/index.js"; // Import the parentRoutes from the parents module
 import {academicYearRoutes} from "./modules/academic-years/index.js";
 import { termRoutes } from "./modules/terms/index.js"
-
+import {classRoutes} from "./modules/classes/index.js";
+import {subjectRoutes} from "./modules/subjects/index.js";
 
 const app = express(); // Create an instance of the Express application
 
@@ -26,6 +27,8 @@ app.use("/api/students", studentRoutes);
 app.use("/api/parents", parentRoutes);
 app.use("/api/academic-years", academicYearRoutes );
 app.use("/api/terms", termRoutes);
+app.use("/api/classes", classRoutes);
+app.use("/api/subjects", subjectRoutes);
 
 app.use(errorHandler);
 

@@ -112,3 +112,41 @@ model Term {
 
   @@unique([academicYearId, name])
 }
+
+model Class {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  level     String
+  status    String   @default("ACTIVE")
+
+  subjects  ClassSubject[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subject {
+  id        Int      @id @default(autoincrement())
+  name      String
+  code      String   @unique
+  status    String   @default("ACTIVE")
+
+  classes   ClassSubject[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ClassSubject {
+  id        Int      @id @default(autoincrement())
+  classId   Int
+  subjectId Int
+
+  class     Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([classId, subjectId])
+}
