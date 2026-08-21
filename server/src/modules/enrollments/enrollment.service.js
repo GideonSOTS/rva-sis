@@ -57,26 +57,38 @@ export async function createEnrollmentService(data) {
     }
 
     const existingEnrollment =
-        await findEnrollmentByPeriod(
-            data.studentId,
-            data.academicYearId,
-            data.termId
-        );
+    await findEnrollmentByPeriod(
+        data.studentId,
+        data.academicYearId,
+        data.termId
+    );
 
-    if (existingEnrollment) {
-        throw new AppError(
-            "Student is already enrolled for this academic year and term.",
-            409
-        );
-    }
+if (existingEnrollment) {
+    throw new AppError(
+        "Student is already enrolled for this academic year and term.",
+        409
+    );
+}
 
-    return createEnrollment({
+try {
+    return await createEnrollment({
         studentId: data.studentId,
         classId: data.classId,
         academicYearId: data.academicYearId,
         termId: data.termId,
         status: "ACTIVE",
     });
+} catch (error) {
+    if (error?.code === "P2002") {
+        throw new AppError(
+            "Student is already enrolled for this academic year and term.",
+            409
+        );
+    }
+
+    throw error;
+}
+
 }
 
 export async function getEnrollmentByIdService(id) {
@@ -118,8 +130,28 @@ export async function updateEnrollmentStatusService(
         );
     }
 
+    const allowedTransitions = {
+        ACTIVE: [
+            "COMPLETED",
+            "WITHDRAWN",
+        ],
+        COMPLETED: [],
+        WITHDRAWN: [],
+    };
+
+    const allowed =
+        allowedTransitions[enrollment.status] ?? [];
+
+    if (!allowed.includes(status)) {
+        throw new AppError(
+            `Cannot change enrollment status from ${enrollment.status} to ${status}.`,
+            409
+        );
+    }
+
     return updateEnrollmentStatus(
         id,
         status
     );
 }
+
