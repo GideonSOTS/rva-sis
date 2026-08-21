@@ -8,6 +8,12 @@ import {
     updateEnrollmentStatus,
 } from "./enrollment.repository.js";
 
+import {findStudentById} from "../students/student.repository.js"
+import {findAcademicYearById} from "../academic-years/academic-year.repository.js"
+import {findTermById} from "../terms/term.repository.js"
+import {findClassById} from "../classes/class.repository.js"
+
+
 export async function createEnrollmentService(data) {
     const student = await findStudentById(data.studentId);
 
