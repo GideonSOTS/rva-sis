@@ -1,9 +1,9 @@
 import express from "express";
 
 import {
-    createTerm,
     getTerms,
     getTermById,
+    createTerm,
     updateTerm,
     setCurrentTerm
 } from "./term.controller.js";
@@ -19,6 +19,7 @@ router.get(
     authorize("ADMIN", "TEACHER"),
     getTerms
 );
+
 
 router.get(
     "/:id",
