@@ -18,6 +18,13 @@ enum Role {
   PARENT
 }
 
+enum AssessmentType {
+  TEST
+  ASSIGNMENT
+  CONTINUOUS_ASSESSMENT
+  EXAM
+}
+
 enum AttendanceStatus {
   PRESENT
   ABSENT
@@ -119,6 +126,8 @@ model Term {
 
   enrollments Enrollment[]
 
+  assessments Assessment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -135,6 +144,8 @@ model Class {
 
   enrollments Enrollment[]
 
+  assessments Assessment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -146,6 +157,8 @@ model Subject {
   status String @default("ACTIVE")
 
   classes ClassSubject[]
+
+  assessments Assessment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -204,4 +217,28 @@ model Attendance {
   updatedAt DateTime @updatedAt
 
   @@unique([enrollmentId, date])
+}
+
+model Assessment {
+  id Int @id @default(autoincrement())
+
+  classId   Int
+  subjectId Int
+  termId    Int
+
+  name String
+  type AssessmentType
+
+  maxScore Float
+
+  status String @default("ACTIVE")
+
+  class   Class   @relation(fields: [classId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+  term    Term    @relation(fields: [termId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([classId, subjectId, termId, name])
 }
