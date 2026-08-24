@@ -2,6 +2,7 @@ import express from "express";
 
 import {
     createAttendance,
+    createBulkAttendance,
     getAttendanceById,
     updateAttendance,
 } from "./attendance.controller.js";
@@ -16,6 +17,13 @@ router.post(
     authenticate,
     authorize("ADMIN", "TEACHER"),
     createAttendance
+);
+
+router.post(
+    "/bulk",
+    authenticate,
+    authorize("ADMIN", "TEACHER"),
+    createBulkAttendance
 );
 
 router.get(

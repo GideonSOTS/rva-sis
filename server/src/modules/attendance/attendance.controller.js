@@ -1,11 +1,13 @@
 import {
     createAttendanceService,
+    createBulkAttendanceService,
     getAttendanceByIdService,
     updateAttendanceService,
 } from "./attendance.service.js";
 
 import {
     createAttendanceSchema,
+    createBulkAttendanceSchema,
     updateAttendanceSchema,
 } from "./attendance.validation.js";
 
@@ -29,6 +31,40 @@ export async function createAttendance(req, res, next) {
         return res.status(201).json({
             message: "Attendance recorded successfully.",
             attendance,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function createBulkAttendance(
+    req,
+    res,
+    next
+) {
+    const validationResult =
+        createBulkAttendanceSchema.safeParse(
+            req.body
+        );
+
+    if (!validationResult.success) {
+        return res.status(400).json({
+            message: "Validation failed.",
+            errors:
+                validationResult.error.flatten(),
+        });
+    }
+
+    try {
+        const result =
+            await createBulkAttendanceService(
+                validationResult.data
+            );
+
+        return res.status(201).json({
+            message:
+                "Attendance recorded successfully.",
+            ...result,
         });
     } catch (error) {
         next(error);

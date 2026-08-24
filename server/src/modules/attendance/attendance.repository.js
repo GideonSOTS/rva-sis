@@ -36,3 +36,23 @@ export async function updateAttendance(id, data) {
         data,
     });
 }
+
+export async function findAttendanceByEnrollmentIdsAndDate(
+    enrollmentIds,
+    date
+) {
+    return prisma.attendance.findMany({
+        where: {
+            enrollmentId: {
+                in: enrollmentIds,
+            },
+            date,
+        },
+    });
+}
+
+export async function createManyAttendance(records) {
+    return prisma.attendance.createMany({
+        data: records,
+    });
+}

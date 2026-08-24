@@ -14,6 +14,16 @@ export async function findEnrollmentById(id) {
     });
 }
 
+export async function findEnrollmentsByIds(ids) {
+    return prisma.enrollment.findMany({
+        where: {
+            id: {
+                in: ids,
+            },
+        },
+    });
+}
+
 export async function findEnrollmentByPeriod(
     studentId,
     academicYearId,

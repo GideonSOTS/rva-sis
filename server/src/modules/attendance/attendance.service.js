@@ -3,11 +3,14 @@ import { AppError } from "../../utils/AppError.js";
 import {
     findAttendanceById,
     findAttendanceByEnrollmentAndDate,
+    findAttendanceByEnrollmentIdsAndDate,
+    createManyAttendance,
     createAttendance,
     updateAttendance,
 } from "./attendance.repository.js";
 
 import {
+    findEnrollmentsByIds,
     findEnrollmentById,
 } from "../enrollments/enrollment.repository.js";
 
@@ -50,6 +53,73 @@ export async function createAttendanceService(data) {
         status: data.status,
         remarks: data.remarks,
     });
+}
+
+export async function createBulkAttendanceService(data) {
+    const enrollmentIds =
+        data.records.map(
+            (record) => record.enrollmentId
+        );
+
+    const enrollments =
+        await findEnrollmentsByIds(
+            enrollmentIds
+        );
+
+    if (
+        enrollments.length !==
+        enrollmentIds.length
+    ) {
+        throw new AppError(
+            "One or more enrollments were not found.",
+            404
+        );
+    }
+
+    const inactiveEnrollment =
+        enrollments.find(
+            (enrollment) =>
+                enrollment.status !== "ACTIVE"
+        );
+
+    if (inactiveEnrollment) {
+        throw new AppError(
+            "Attendance cannot be recorded for an inactive enrollment.",
+            400
+        );
+    }
+
+    const existingAttendance =
+        await findAttendanceByEnrollmentIdsAndDate(
+            enrollmentIds,
+            data.date
+        );
+
+    if (existingAttendance.length > 0) {
+        throw new AppError(
+            "Attendance has already been recorded for one or more enrollments on this date.",
+            409
+        );
+    }
+
+    const records = data.records.map(
+        (record) => ({
+            enrollmentId:
+                record.enrollmentId,
+
+            date: data.date,
+
+            status: record.status,
+
+            remarks: record.remarks,
+        })
+    );
+
+    await createManyAttendance(records);
+
+    return {
+        count: records.length,
+    };
 }
 
 export async function getAttendanceByIdService(id) {
