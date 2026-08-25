@@ -13,6 +13,7 @@ import {classRoutes} from "./modules/classes/index.js";
 import {subjectRoutes} from "./modules/subjects/index.js";
 import { enrollmentRoutes } from "./modules/enrollments/index.js"
 import {attendanceRoutes} from "./modules/attendance/index.js";
+import {assessmentRoutes} from "./modules/assessments/index.js";
 
 const app = express(); // Create an instance of the Express application
 
@@ -31,6 +32,7 @@ app.use("/api/academic-years", academicYearRoutes );
 app.use("/api/terms", termRoutes);
 app.use("/api/classes", classRoutes);
 app.use("/api/subjects", subjectRoutes);
+app.use("/api/assessments", assessmentRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/attendance", attendanceRoutes);
 
