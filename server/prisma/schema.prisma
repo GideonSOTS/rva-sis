@@ -196,6 +196,8 @@ model Enrollment {
 
   attendance Attendance[]
 
+  studentScores StudentScore[]
+
   status String @default("ACTIVE")
 
   createdAt DateTime @default(now())
@@ -237,8 +239,27 @@ model Assessment {
   subject Subject @relation(fields: [subjectId], references: [id])
   term    Term    @relation(fields: [termId], references: [id])
 
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  studentScores StudentScore[]
+
+  @@unique([classId, subjectId, termId, name])
+}
+
+model StudentScore {
+  id Int @id @default(autoincrement())
+
+  assessmentId Int
+  enrollmentId Int
+
+  score Float
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([classId, subjectId, termId, name])
+  @@unique([assessmentId, enrollmentId])
 }
