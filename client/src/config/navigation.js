@@ -1,0 +1,52 @@
+export const navigationItems = [
+    {
+        label: "Dashboard",
+        to: "/dashboard",
+        roles: ["ADMIN", "TEACHER", "PARENT"],
+    },
+    {
+        label: "Students",
+        to: "/students",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Parents",
+        to: "/parents",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Academic Years",
+        to: "/academic-years",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Terms",
+        to: "/terms",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Classes",
+        to: "/classes",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Subjects",
+        to: "/subjects",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Enrollments",
+        to: "/enrollments",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Attendance",
+        to: "/attendance",
+        roles: ["ADMIN", "TEACHER"],
+    },
+    {
+        label: "Assessments",
+        to: "/assessments",
+        roles: ["ADMIN", "TEACHER"],
+    },
+];

@@ -1,27 +1,30 @@
+import AppLayout from
+    "../../components/layout/AppLayout.jsx";
+
 import {
-    useAuth
+    useAuth,
 } from "../../hooks/useAuth.js";
 
 export default function Dashboard() {
-    const { user } = useAuth();
+    const { user } =
+        useAuth();
 
     return (
-        <main>
-            <h1>
-                Royal Vision Academy SIS
-            </h1>
+        <AppLayout>
+            <section>
+                <h2>
+                    Dashboard
+                </h2>
 
-            <h2>
-                Dashboard
-            </h2>
+                <p>
+                    Welcome
+                    {user?.name
+                        ? `, ${user.name}`
+                        : ""}
+                    .
+                </p>
 
-            <p>
-                Welcome
-                {user?.name
-                    ? `, ${user.name}`
-                    : ""}
-                .
-            </p>
-        </main>
+            </section>
+        </AppLayout>
     );
 }
