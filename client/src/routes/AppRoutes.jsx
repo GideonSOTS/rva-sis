@@ -10,6 +10,9 @@ import Login from
 import Dashboard from
     "../pages/dashboard/Dashboard.jsx";
 
+import StudentDetails from
+    "../pages/students/StudentDetails.jsx";
+
 import Students from
     "../pages/students/Students.jsx";
 
@@ -40,6 +43,9 @@ import Assessments from
 import ProtectedRoute from
     "./ProtectedRoute.jsx";
 
+
+
+
 export default function AppRoutes() {
     return (
         <Routes>
@@ -53,6 +59,15 @@ export default function AppRoutes() {
                 element={
                     <ProtectedRoute>
                         <Dashboard />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/students/:id"
+                element={
+                    <ProtectedRoute>
+                         <StudentDetails />
                     </ProtectedRoute>
                 }
             />
