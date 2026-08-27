@@ -4,6 +4,7 @@ import {
     createMyParentProfile,
     getMyParentProfile,
     updateMyParentProfile,
+    getParents,
     getMyStudents, //parent view
     getParentStudents // admin view
 } from "./parent.controller.js";
@@ -40,6 +41,14 @@ router.get(             // parent view of their wards
     authorize("PARENT"),
     getMyStudents
 );
+
+router.get(
+    "/",
+    authenticate,
+    authorize("ADMIN"),
+    getParents
+);
+
 
 router.get(             // admin view of parent's wards
     "/:id/students",

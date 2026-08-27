@@ -2,6 +2,7 @@ import {
     createParentProfileService,
     getMyStudentsService, //parent view of their child(ren)
     getParentProfileService,
+    getParentsService,
     getParentStudentsService, // admin view of a parent's child(ren)
     updateParentProfileService
 } from "./parent.service.js";
@@ -79,6 +80,24 @@ export async function createMyParentProfile(
         next(error);
     }
 }
+
+export async function getParents(
+    req,
+    res,
+    next
+) {
+    try {
+        const parents =
+            await getParentsService();
+
+        return res.status(200).json({
+            parents,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 
 export async function getMyParentProfile(
     req,

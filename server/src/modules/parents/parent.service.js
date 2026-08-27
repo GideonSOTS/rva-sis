@@ -4,6 +4,7 @@ import {
    createParentProfile,
     findParentById,
     findParentProfileByUserId,
+    findParents,
     findStudentsByParentId,
     updateParentProfile
 } from "./parent.repository.js";
@@ -63,6 +64,11 @@ export async function createParentProfileService(
         address: data.address,
     });
 }
+
+export async function getParentsService() {
+    return findParents();
+}
+
 
 export async function getParentProfileService(userId) {
     const parent = await findParentById(userId);

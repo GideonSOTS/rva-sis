@@ -33,6 +33,28 @@ export async function findParentProfileByUserId(userId) {
     });
 }
 
+export async function findParents() {
+    return prisma.user.findMany({
+        where: {
+            role: "PARENT",
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            parentProfile: {
+                select: {
+                    phone: true,
+                },
+            },
+        },
+        orderBy: {
+            name: "asc",
+        },
+    });
+}
+
+
 export async function createParentProfile(data) {
     return prisma.parentProfile.create({
         data,
