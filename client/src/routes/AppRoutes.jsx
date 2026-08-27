@@ -1,5 +1,4 @@
 import {
-    BrowserRouter,
     Navigate,
     Route,
     Routes,
@@ -11,49 +10,154 @@ import Login from
 import Dashboard from
     "../pages/dashboard/Dashboard.jsx";
 
+import Students from
+    "../pages/students/Students.jsx";
+
+import Parents from
+    "../pages/parents/Parents.jsx";
+
+import AcademicYears from
+    "../pages/academicYears/AcademicYears.jsx";
+
+import Terms from
+    "../pages/terms/Terms.jsx";
+
+import Classes from
+    "../pages/classes/Classes.jsx";
+
+import Subjects from
+    "../pages/subjects/Subjects.jsx";
+
+import Enrollments from
+    "../pages/enrollments/Enrollments.jsx";
+
+import Attendance from
+    "../pages/attendance/Attendance.jsx";
+
+import Assessments from
+    "../pages/assessments/Assessments.jsx";
+
 import ProtectedRoute from
     "./ProtectedRoute.jsx";
 
 export default function AppRoutes() {
     return (
-        <BrowserRouter>
-            <Routes>
+        <Routes>
+            <Route
+                path="/login"
+                element={<Login />}
+            />
 
-                <Route
-                    path="/login"
-                    element={<Login />}
-                />
+            <Route
+                path="/dashboard"
+                element={
+                    <ProtectedRoute>
+                        <Dashboard />
+                    </ProtectedRoute>
+                }
+            />
 
-                <Route
-                    path="/dashboard"
-                    element={
-                        <ProtectedRoute>
-                            <Dashboard />
-                        </ProtectedRoute>
-                    }
-                />
+            <Route
+                path="/students"
+                element={
+                    <ProtectedRoute>
+                        <Students />
+                    </ProtectedRoute>
+                }
+            />
 
-                <Route
-                    path="/"
-                    element={
-                        <Navigate
-                            to="/dashboard"
-                            replace
-                        />
-                    }
-                />
+            <Route
+                path="/parents"
+                element={
+                    <ProtectedRoute>
+                        <Parents />
+                    </ProtectedRoute>
+                }
+            />
 
-                <Route
-                    path="*"
-                    element={
-                        <Navigate
-                            to="/dashboard"
-                            replace
-                        />
-                    }
-                />
+            <Route
+                path="/academic-years"
+                element={
+                    <ProtectedRoute>
+                        <AcademicYears />
+                    </ProtectedRoute>
+                }
+            />
 
-            </Routes>
-        </BrowserRouter>
+            <Route
+                path="/terms"
+                element={
+                    <ProtectedRoute>
+                        <Terms />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/classes"
+                element={
+                    <ProtectedRoute>
+                        <Classes />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/subjects"
+                element={
+                    <ProtectedRoute>
+                        <Subjects />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/enrollments"
+                element={
+                    <ProtectedRoute>
+                        <Enrollments />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/attendance"
+                element={
+                    <ProtectedRoute>
+                        <Attendance />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/assessments"
+                element={
+                    <ProtectedRoute>
+                        <Assessments />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/"
+                element={
+                    <Navigate
+                        to="/dashboard"
+                        replace
+                    />
+                }
+            />
+
+            <Route
+                path="*"
+                element={
+                    <Navigate
+                        to="/dashboard"
+                        replace
+                    />
+                }
+            />
+        </Routes>
     );
 }
+
