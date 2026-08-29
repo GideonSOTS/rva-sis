@@ -14,7 +14,15 @@ import AppLayout from
 import {
     getStudentById,
     getStudentParents,
+    addStudentParent
 } from "../../api/students.api.js";
+
+import LinkParentForm from
+    "../../components/students/LinkParentForm.jsx";
+
+import {
+    useAuth,
+} from "../../hooks/useAuth.js";
 
 export default function StudentDetails() {
     const { id } =
@@ -32,6 +40,47 @@ export default function StudentDetails() {
     const [error, setError] =
         useState("");
 
+    const [showLinkForm, setShowLinkForm] =
+        useState(false);
+
+    const [linkingParent, setLinkingParent] =
+        useState(false);
+
+    const [linkError, setLinkError] =
+        useState("");
+   
+   const {user} = useAuth();
+
+    async function loadParents() {
+    const parentsData =
+        await getStudentParents(id);
+        setParents(parentsData.parents);
+}
+    async function handleLinkParent(relationshipData) 
+    {
+    try {
+        setLinkingParent(true);
+        setLinkError("");
+
+        await addStudentParent(
+            id,
+            relationshipData
+        );
+
+        await loadParents();
+
+        setShowLinkForm(false);
+    } catch (error) {
+        console.error(error);
+
+        setLinkError(
+            error.message ||
+            "Unable to link parent."
+        );
+    } finally {
+        setLinkingParent(false);
+    }
+}
     useEffect(() => {
         async function loadStudentDetails() {
             try {
@@ -47,11 +96,11 @@ export default function StudentDetails() {
                 ]);
 
                 setStudent(
-                    studentData
+                    studentData.student
                 );
 
                 setParents(
-                    parentsData
+                    parentsData.parents
                 );
             } catch (error) {
                 console.error(error);
@@ -269,7 +318,59 @@ export default function StudentDetails() {
                             </section>
                         </>
                     )}
+                    {user?.role === "ADMIN" && (
+    <div>
+        <button
+            type="button"
+            onClick={() =>
+                setShowLinkForm(true)
+            }
+        >
+            Link Parent / Guardian
+        </button>
+    </div>
+)}
+
+{linkError && (
+    <p>
+        {linkError}
+    </p>
+)}
+
+{showLinkForm && (
+    <LinkParentForm
+        onSubmit={
+            handleLinkParent
+        }
+        submitting={
+            linkingParent
+        }
+        onCancel={() => {
+            setShowLinkForm(false);
+            setLinkError("");
+        }}
+    />
+)}
+{user?.role === "ADMIN" &&
+    showLinkForm && (
+        <LinkParentForm
+            onSubmit={
+                handleLinkParent
+            }
+            submitting={
+                linkingParent
+            }
+            onCancel={() => {
+                setShowLinkForm(false);
+                setLinkError("");
+            }}
+        />
+    )}
             </section>
         </AppLayout>
     );
 }
+
+
+
+

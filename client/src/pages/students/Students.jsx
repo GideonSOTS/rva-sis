@@ -3,17 +3,16 @@ import {
     useState,
 } from "react";
 
-import {
-    Link,
-} from "react-router-dom";
-
-
 import AppLayout from
     "../../components/layout/AppLayout.jsx";
 
 import {
     getStudents,
 } from "../../api/students.api.js";
+
+import {
+    Link,
+} from "react-router-dom";
 
 export default function Students() {
     const [students, setStudents] =
@@ -185,17 +184,16 @@ export default function Students() {
                                             </td>
 
                                             <td>
-                                                <Link
-                                                    to={`/students/${student.id}`}
-                                                >
-                                                    {student.firstName}
-                                                    {" "}
-                                                    {student.middleName}
-                                                    {" "}
-                                                    {student.lastName}
-                                                </Link>
-                                            </td>
-
+    <Link
+        to={`/students/${student.id}`}
+    >
+        {student.firstName}
+        {" "}
+        {student.middleName}
+        {" "}
+        {student.lastName}
+    </Link>
+</td>
 
                                             <td>
                                                 {
