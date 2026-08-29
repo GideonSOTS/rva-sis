@@ -66,27 +66,44 @@ export default function AppRoutes() {
             <Route
                 path="/students/:id"
                 element={
-                    <ProtectedRoute>
-                         <StudentDetails />
-                    </ProtectedRoute>
+                    <ProtectedRoute
+    roles={[
+        "ADMIN",
+        "TEACHER",
+    ]}
+>
+    <StudentDetails />
+</ProtectedRoute>
+
                 }
             />
 
             <Route
                 path="/students"
                 element={
-                    <ProtectedRoute>
-                        <Students />
-                    </ProtectedRoute>
+                    <ProtectedRoute
+    roles={[
+        "ADMIN",
+        "TEACHER",
+    ]}
+>
+    <Students />
+</ProtectedRoute>
+
                 }
             />
 
             <Route
                 path="/parents"
                 element={
-                    <ProtectedRoute>
-                        <Parents />
-                    </ProtectedRoute>
+                    <ProtectedRoute
+    roles={[
+        "ADMIN",
+    ]}
+>
+    <Parents />
+</ProtectedRoute>
+
                 }
             />
 
@@ -129,9 +146,14 @@ export default function AppRoutes() {
             <Route
                 path="/enrollments"
                 element={
-                    <ProtectedRoute>
-                        <Enrollments />
-                    </ProtectedRoute>
+                    <ProtectedRoute
+    roles={[
+        "ADMIN",
+    ]}
+>
+    <Enrollments />
+</ProtectedRoute>
+
                 }
             />
 

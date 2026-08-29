@@ -112,18 +112,23 @@ export default function LinkParentForm({
 
         setError("");
 
-        onSubmit({
-            parentId:
-                Number(parentId),
+       const payload = {
+    parentId:
+        Number(parentId),
 
-            relationship:
-                relationship.trim(),
+    relationship:
+        relationship.trim(),
 
-            phone:
-                phone.trim() || null,
+    isPrimary,
+};
 
-            isPrimary,
-        });
+if (phone.trim()) {
+    payload.phone =
+        phone.trim();
+}
+
+onSubmit(payload);
+
     }
 
     return (

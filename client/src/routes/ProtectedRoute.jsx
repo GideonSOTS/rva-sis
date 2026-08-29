@@ -8,8 +8,10 @@ import {
 
 export default function ProtectedRoute({
     children,
+    roles,
 }) {
     const {
+        user,
         isAuthenticated,
         loading,
     } = useAuth();
@@ -33,6 +35,19 @@ export default function ProtectedRoute({
         );
     }
 
+    if (
+        roles &&
+        !roles.includes(
+            user?.role
+        )
+    ) {
+        return (
+            <Navigate
+                to="/dashboard"
+                replace
+            />
+        );
+    }
+
     return children;
 }
-

@@ -49,9 +49,19 @@ export function AuthProvider({
         );
     }
 
-    function logout() {
+    async function logout() {
+    try {
+        await apiRequest(
+            "/auth/logout",
+            {
+                method: "POST",
+            }
+        );
+    } finally {
         setUser(null);
     }
+}
+
 
     return (
         <AuthContext.Provider

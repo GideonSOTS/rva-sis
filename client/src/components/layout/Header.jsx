@@ -1,11 +1,30 @@
 import {
+    useNavigate,
+} from "react-router-dom";
+
+import {
     useAuth,
 } from "../../hooks/useAuth.js";
 
 export default function Header() {
     const {
         user,
+        logout,
     } = useAuth();
+
+    const navigate =
+        useNavigate();
+
+    async function handleLogout() {
+        await logout();
+
+        navigate(
+            "/login",
+            {
+                replace: true,
+            }
+        );
+    }
 
     return (
         <header>
@@ -23,6 +42,15 @@ export default function Header() {
                 <span>
                     {user?.role}
                 </span>
+
+                <button
+                    type="button"
+                    onClick={
+                        handleLogout
+                    }
+                >
+                    Logout
+                </button>
             </div>
         </header>
     );

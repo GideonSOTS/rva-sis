@@ -337,20 +337,6 @@ export default function StudentDetails() {
     </p>
 )}
 
-{showLinkForm && (
-    <LinkParentForm
-        onSubmit={
-            handleLinkParent
-        }
-        submitting={
-            linkingParent
-        }
-        onCancel={() => {
-            setShowLinkForm(false);
-            setLinkError("");
-        }}
-    />
-)}
 {user?.role === "ADMIN" &&
     showLinkForm && (
         <LinkParentForm
