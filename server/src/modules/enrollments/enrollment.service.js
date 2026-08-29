@@ -45,6 +45,15 @@ export async function createEnrollmentService(data) {
             404
         );
     }
+    if (
+    term.academicYearId !==
+    data.academicYearId
+) {
+    throw new AppError(
+        "Selected term does not belong to the selected academic year.",
+        400
+    );
+}
 
     const schoolClass =
         await findClassById(data.classId);

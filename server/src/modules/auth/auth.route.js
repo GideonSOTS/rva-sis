@@ -2,7 +2,8 @@ import express from "express";
 import { 
     checkAuth,
     registerUser,
-    loginUser
+    loginUser,
+    logoutUser,
 } from "./auth.controller.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
@@ -12,6 +13,12 @@ const router = express.Router();
 router.get("/", checkAuth);
 router.post("/register", registerUser);
 router.post("/login", loginUser)
+router.post(
+    "/logout",
+    authenticate,
+    logoutUser
+);
+
 router.get(
     "/me",
     authenticate,

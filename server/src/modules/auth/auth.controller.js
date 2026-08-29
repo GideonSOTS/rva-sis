@@ -86,3 +86,14 @@ export async function loginUser(req, res) {
         });
     }
 }
+export async function logoutUser(req, res) {
+    res.clearCookie("accessToken", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: false,
+    });
+
+    return res.status(200).json({
+        message: "Logout successful.",
+    });
+}
