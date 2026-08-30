@@ -49,4 +49,14 @@ export const navigationItems = [
         to: "/assessments",
         roles: ["ADMIN", "TEACHER"],
     },
+
+    {
+    label: "Score Entry",
+    to: "/scores",
+    roles: [
+        "ADMIN",
+        "TEACHER",
+    ],
+    },
+
 ];

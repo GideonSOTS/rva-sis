@@ -43,6 +43,8 @@ import Assessments from
 import ProtectedRoute from
     "./ProtectedRoute.jsx";
 
+import Scores from
+    "../pages/scores/Scores.jsx";
 
 
 
@@ -174,6 +176,19 @@ export default function AppRoutes() {
                     </ProtectedRoute>
                 }
             />
+<Route
+    path="/scores"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+                "TEACHER",
+            ]}
+        >
+            <Scores />
+        </ProtectedRoute>
+    }
+/>
 
             <Route
                 path="/"
@@ -195,6 +210,7 @@ export default function AppRoutes() {
                 }
             />
         </Routes>
-    );
+
+);
 }
 
