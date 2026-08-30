@@ -59,4 +59,13 @@ export const navigationItems = [
     ],
     },
 
+    {
+    label: "Results",
+    to: "/results",
+    roles: [
+        "ADMIN",
+        "TEACHER",
+    ],
+},
+
 ];

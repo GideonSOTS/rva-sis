@@ -46,6 +46,12 @@ import ProtectedRoute from
 import Scores from
     "../pages/scores/Scores.jsx";
 
+import Results from
+    "../pages/results/Results.jsx";
+
+import ResultDetails from
+    "../pages/results/ResultDetails.jsx";
+
 
 
 export default function AppRoutes() {
@@ -199,6 +205,35 @@ export default function AppRoutes() {
                     />
                 }
             />
+
+<Route
+    path="/results/:id"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+                "TEACHER",
+            ]}
+        >
+            <ResultDetails />
+        </ProtectedRoute>
+    }
+/>
+
+
+<Route
+    path="/results"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+                "TEACHER",
+            ]}
+        >
+            <Results />
+        </ProtectedRoute>
+    }
+/>
 
             <Route
                 path="*"
