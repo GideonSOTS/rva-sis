@@ -1,3 +1,11 @@
+/**
+ * Main Express Application Module
+ *
+ * This module creates the Express application, installs global middleware,
+ * registers every API feature route, and finally installs the global
+ * error-handling middleware.
+ */
+
 import express from "express"; // Import the Express framework
 import cors from "cors"; // Import the CORS middleware to handle cross-origin requests
 import cookieParser from "cookie-parser";
@@ -14,6 +22,10 @@ import {subjectRoutes} from "./modules/subjects/index.js";
 import { enrollmentRoutes } from "./modules/enrollments/index.js"
 import {attendanceRoutes} from "./modules/attendance/index.js";
 import {assessmentRoutes} from "./modules/assessments/index.js";
+import {
+    studentScoreRoutes,
+} from "./modules/student-scores/index.js";
+
 
 const app = express(); // Create an instance of the Express application
 
@@ -33,6 +45,8 @@ app.use("/api/terms", termRoutes);
 app.use("/api/classes", classRoutes);
 app.use("/api/subjects", subjectRoutes);
 app.use("/api/assessments", assessmentRoutes);
+app.use("/api/student-scores", studentScoreRoutes);
+
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/attendance", attendanceRoutes);
 
