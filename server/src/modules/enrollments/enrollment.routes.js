@@ -1,3 +1,16 @@
+/**
+ * Enrollment Routes Module
+ *
+ * This module defines the HTTP routes for student enrollment records.
+ *
+ * Key concepts:
+ * - ADMIN can create and modify enrollments.
+ * - ADMIN and TEACHER can read enrollment records because teachers need
+ *   class rosters for attendance, assessment, and score entry.
+ * - Teachers cannot create or change enrollment records.
+ */
+
+
 import express from "express";
 
 import {
@@ -15,7 +28,7 @@ const router = express.Router();
 router.get(
     "/",
     authenticate,
-    authorize("ADMIN"),
+    authorize("ADMIN", "TEACHER"),
     getEnrollments
 );
 
