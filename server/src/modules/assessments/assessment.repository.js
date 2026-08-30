@@ -52,13 +52,16 @@ export async function createAssessment(data) {
     });
 }
 
+// Finds assessments using optional academic and reporting-quarter filters.
 export async function findAssessments({
     classId,
     subjectId,
     termId,
     type,
+    quarter,
     status,
 }) {
+
     const where = {};
 
     if (classId) {
@@ -76,6 +79,12 @@ export async function findAssessments({
     if (type) {
         where.type = type;
     }
+
+    if (quarter) {
+    where.quarter =
+        quarter;
+}
+
 
     if (status) {
         where.status = status;

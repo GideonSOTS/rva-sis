@@ -32,6 +32,20 @@ enum AttendanceStatus {
   EXCUSED
 }
 
+// Identifies the four progressive reporting checkpoints inside one school term.
+enum ResultQuarter {
+  FIRST
+  SECOND
+  THIRD
+  FOURTH
+}
+
+// Controls whether a generated result is still editable or officially released.
+enum ResultStatus {
+  DRAFT
+  PUBLISHED
+}
+
 model User {
   id           Int    @id @default(autoincrement())
   email        String @unique
@@ -160,6 +174,8 @@ model Subject {
 
   assessments Assessment[]
 
+  resultSubjects ResultSubject[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -198,6 +214,8 @@ model Enrollment {
 
   studentScores StudentScore[]
 
+  results Result[]
+
   status String @default("ACTIVE")
 
   createdAt DateTime @default(now())
@@ -233,6 +251,10 @@ model Assessment {
 
   maxScore Float
 
+  // Identifies the reporting quarter in which this assessment took place.
+  // It is temporarily nullable so existing assessments do not break migration.
+  quarter ResultQuarter?
+
   status String @default("ACTIVE")
 
   class   Class   @relation(fields: [classId], references: [id])
@@ -262,4 +284,75 @@ model StudentScore {
   updatedAt DateTime @updatedAt
 
   @@unique([assessmentId, enrollmentId])
+}
+
+/**
+ * Result represents one student's report at one reporting checkpoint.
+ * FIRST  = Q1 only
+ * SECOND = Q1 + Q2
+ * THIRD  = Q1 + Q2 + Q3
+ * FOURTH = complete term result
+ */
+model Result {
+  id Int @id @default(autoincrement())
+
+  enrollmentId Int
+
+  quarter ResultQuarter
+  status  ResultStatus  @default(DRAFT)
+
+  // Becomes false when one or more expected assessment scores are missing.
+  isComplete Boolean @default(false)
+
+  overallAverage Float?
+  overallGrade   String?
+
+  totalSubjects  Int @default(0)
+  passedSubjects Int @default(0)
+  failedSubjects Int @default(0)
+
+  teacherComment     String?
+  headTeacherComment String?
+
+  publishedAt DateTime?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  subjects ResultSubject[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([enrollmentId, quarter])
+}
+
+/**
+ * ResultSubject stores the calculated result for one subject.
+ * These records act as a snapshot so an already-published report
+ * does not change automatically when raw scores later change.
+ */
+model ResultSubject {
+  id Int @id @default(autoincrement())
+
+  resultId  Int
+  subjectId Int
+
+  scoreEarned Float
+  maxScore    Float
+
+  percentage Float?
+  grade      String?
+  remark     String?
+
+  isComplete             Boolean @default(false)
+  missingAssessmentCount Int     @default(0)
+
+  result Result @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([resultId, subjectId])
 }

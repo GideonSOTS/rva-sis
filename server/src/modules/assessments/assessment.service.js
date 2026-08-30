@@ -73,13 +73,31 @@ export async function createAssessmentService(data) {
     }
 
     return createAssessment({
-        classId: data.classId,
-        subjectId: data.subjectId,
-        termId: data.termId,
-        name: data.name,
-        type: data.type,
-        maxScore: data.maxScore,
-        status: data.status ?? "ACTIVE",
+       classId:
+        data.classId,
+
+    subjectId:
+        data.subjectId,
+
+    termId:
+        data.termId,
+
+    name:
+        data.name,
+
+    type:
+        data.type,
+
+    quarter:
+        data.quarter,
+
+    maxScore:
+        data.maxScore,
+
+    status:
+        data.status ??
+        "ACTIVE",
+
     });
 }
 

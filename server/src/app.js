@@ -26,6 +26,10 @@ import {
     studentScoreRoutes,
 } from "./modules/student-scores/index.js";
 
+import {
+    resultRoutes,
+} from "./modules/results/index.js";
+
 
 const app = express(); // Create an instance of the Express application
 
@@ -46,6 +50,11 @@ app.use("/api/classes", classRoutes);
 app.use("/api/subjects", subjectRoutes);
 app.use("/api/assessments", assessmentRoutes);
 app.use("/api/student-scores", studentScoreRoutes);
+app.use(
+    "/api/results",
+    resultRoutes
+);
+
 
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/attendance", attendanceRoutes);

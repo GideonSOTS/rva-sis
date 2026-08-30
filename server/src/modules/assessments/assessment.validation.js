@@ -1,4 +1,20 @@
-import { z } from "zod";
+/**
+ * Assessment Validation Module
+ *
+ * This module validates assessment-related API input.
+ *
+ * Every new assessment must now belong to one reporting quarter.
+ *
+ * Quarter meaning:
+ * FIRST  = first reporting period
+ * SECOND = second reporting period
+ * THIRD  = third reporting period
+ * FOURTH = final reporting period of the term
+ */
+
+import {
+    z,
+} from "zod";
 
 export const assessmentTypes = [
     "TEST",
@@ -7,88 +23,123 @@ export const assessmentTypes = [
     "EXAM",
 ];
 
-export const createAssessmentSchema = z.object({
-    classId: z.coerce
-        .number()
-        .int()
-        .positive(),
+export const resultQuarters = [
+    "FIRST",
+    "SECOND",
+    "THIRD",
+    "FOURTH",
+];
 
-    subjectId: z.coerce
-        .number()
-        .int()
-        .positive(),
+export const createAssessmentSchema =
+    z.object({
+        classId: z.coerce
+            .number()
+            .int()
+            .positive(),
 
-    termId: z.coerce
-        .number()
-        .int()
-        .positive(),
+        subjectId: z.coerce
+            .number()
+            .int()
+            .positive(),
 
-    name: z
-        .string()
-        .trim()
-        .min(1)
-        .max(100),
+        termId: z.coerce
+            .number()
+            .int()
+            .positive(),
 
-    type: z.enum(assessmentTypes),
+        name: z
+            .string()
+            .trim()
+            .min(1)
+            .max(100),
 
-    maxScore: z.coerce
-        .number()
-        .positive(),
+        type: z.enum(
+            assessmentTypes
+        ),
 
-    status: z
-        .string()
-        .trim()
-        .optional(),
-});
+        // New assessments must explicitly identify their reporting quarter.
+        quarter: z.enum(
+            resultQuarters
+        ),
 
-export const updateAssessmentSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(1)
-        .max(100)
-        .optional(),
+        maxScore: z.coerce
+            .number()
+            .positive(),
 
-    type: z
-        .enum(assessmentTypes)
-        .optional(),
+        status: z
+            .string()
+            .trim()
+            .optional(),
+    });
 
-    maxScore: z.coerce
-        .number()
-        .positive()
-        .optional(),
 
-    status: z
-        .string()
-        .trim()
-        .optional(),
-});
+export const updateAssessmentSchema =
+    z.object({
+        name: z
+            .string()
+            .trim()
+            .min(1)
+            .max(100)
+            .optional(),
 
-export const getAssessmentsSchema = z.object({
-    classId: z.coerce
-        .number()
-        .int()
-        .positive()
-        .optional(),
+        type: z
+            .enum(
+                assessmentTypes
+            )
+            .optional(),
 
-    subjectId: z.coerce
-        .number()
-        .int()
-        .positive()
-        .optional(),
+        quarter: z
+            .enum(
+                resultQuarters
+            )
+            .optional(),
 
-    termId: z.coerce
-        .number()
-        .int()
-        .positive()
-        .optional(),
+        maxScore: z.coerce
+            .number()
+            .positive()
+            .optional(),
 
-    type: z
-        .enum(assessmentTypes)
-        .optional(),
+        status: z
+            .string()
+            .trim()
+            .optional(),
+    });
 
-    status: z
-        .string()
-        .trim()
-        .optional(),
-});
+
+export const getAssessmentsSchema =
+    z.object({
+        classId: z.coerce
+            .number()
+            .int()
+            .positive()
+            .optional(),
+
+        subjectId: z.coerce
+            .number()
+            .int()
+            .positive()
+            .optional(),
+
+        termId: z.coerce
+            .number()
+            .int()
+            .positive()
+            .optional(),
+
+        type: z
+            .enum(
+                assessmentTypes
+            )
+            .optional(),
+
+        quarter: z
+            .enum(
+                resultQuarters
+            )
+            .optional(),
+
+        status: z
+            .string()
+            .trim()
+            .optional(),
+    });
