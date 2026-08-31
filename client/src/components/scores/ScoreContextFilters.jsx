@@ -1,26 +1,19 @@
 /**
  * Score Context Filters Component
  *
- * This component controls the academic context for score entry.
+ * This component establishes the academic context for score entry.
  *
- * The teacher chooses:
+ * Academic Year, Term, Class and Subject come from their own
+ * authoritative API resources.
  *
- * Academic Year
- *      ↓
- * Term
- *      ↓
- * Class
- *      ↓
- * Subject
- *      ↓
- * Assessment
+ * Only the final Assessment selector depends on existing assessments.
  *
- * Each selector becomes available only when the previous context
- * has already been selected.
+ * This prevents terms/classes from disappearing simply because
+ * an assessment has not been created for them yet.
  */
 
 
-// Displays the cascading academic selectors used to locate an assessment.
+// Displays the cascading academic selectors used to locate a score sheet.
 export default function ScoreContextFilters({
     academicYears,
     terms,
@@ -40,7 +33,11 @@ export default function ScoreContextFilters({
     onSubjectChange,
     onAssessmentChange,
 
-    loading,
+    loadingContext,
+    loadingTerms,
+    loadingSubjects,
+    loadingAssessments,
+
     disabled,
 }) {
     return (
@@ -73,17 +70,13 @@ export default function ScoreContextFilters({
                             onAcademicYearChange
                         }
                         disabled={
-                            loading ||
+                            loadingContext ||
                             disabled
                         }
                         className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5"
                     >
                         <option value="">
-                            {
-                                loading
-                                    ? "Loading..."
-                                    : "Select year"
-                            }
+                            Select year
                         </option>
 
                         {academicYears.map(
@@ -96,14 +89,16 @@ export default function ScoreContextFilters({
                                         year.id
                                     }
                                 >
-                                    {
-                                        year.name
-                                    }
-                                    {
-                                        year.isCurrent
-                                            ? " • Current"
-                                            : ""
-                                    }
+                                    {year.name}
+
+                                    {year.isCurrent
+                                        ? " • Current"
+                                        : ""}
+
+                                    {year.status ===
+                                    "ARCHIVED"
+                                        ? " • Archived"
+                                        : ""}
                                 </option>
                             )
                         )}
@@ -128,12 +123,15 @@ export default function ScoreContextFilters({
                         }
                         disabled={
                             !academicYearId ||
+                            loadingTerms ||
                             disabled
                         }
                         className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 disabled:bg-gray-100"
                     >
                         <option value="">
-                            Select term
+                            {loadingTerms
+                                ? "Loading terms..."
+                                : "Select term"}
                         </option>
 
                         {terms.map(
@@ -146,14 +144,16 @@ export default function ScoreContextFilters({
                                         term.id
                                     }
                                 >
-                                    {
-                                        term.name
-                                    }
-                                    {
-                                        term.isCurrent
-                                            ? " • Current"
-                                            : ""
-                                    }
+                                    {term.name}
+
+                                    {term.isCurrent
+                                        ? " • Current"
+                                        : ""}
+
+                                    {term.status ===
+                                    "ARCHIVED"
+                                        ? " • Archived"
+                                        : ""}
                                 </option>
                             )
                         )}
@@ -187,9 +187,7 @@ export default function ScoreContextFilters({
                         </option>
 
                         {classes.map(
-                            (
-                                classItem
-                            ) => (
+                            (classItem) => (
                                 <option
                                     key={
                                         classItem.id
@@ -225,18 +223,19 @@ export default function ScoreContextFilters({
                         }
                         disabled={
                             !classId ||
+                            loadingSubjects ||
                             disabled
                         }
                         className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 disabled:bg-gray-100"
                     >
                         <option value="">
-                            Select subject
+                            {loadingSubjects
+                                ? "Loading subjects..."
+                                : "Select subject"}
                         </option>
 
                         {subjects.map(
-                            (
-                                subject
-                            ) => (
+                            (subject) => (
                                 <option
                                     key={
                                         subject.id
@@ -272,18 +271,23 @@ export default function ScoreContextFilters({
                         }
                         disabled={
                             !subjectId ||
+                            loadingAssessments ||
                             disabled
                         }
                         className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 disabled:bg-gray-100"
                     >
                         <option value="">
-                            Select assessment
+                            {loadingAssessments
+                                ? "Loading assessments..."
+                                : assessments.length ===
+                                  0 &&
+                                  subjectId
+                                ? "No assessment available"
+                                : "Select assessment"}
                         </option>
 
                         {assessments.map(
-                            (
-                                assessment
-                            ) => (
+                            (assessment) => (
                                 <option
                                     key={
                                         assessment.id
@@ -298,7 +302,8 @@ export default function ScoreContextFilters({
                                     {" • "}
                                     {
                                         assessment.maxScore
-                                    } marks
+                                    }{" "}
+                                    marks
                                 </option>
                             )
                         )}

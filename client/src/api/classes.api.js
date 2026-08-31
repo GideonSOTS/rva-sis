@@ -26,3 +26,12 @@ export async function getClasses(
         )}`
     );
 }
+
+// Retrieves the subjects officially assigned to one school class.
+export async function getClassSubjects(
+    classId
+) {
+    return apiRequest(
+        `/classes/${classId}/subjects`
+    );
+}

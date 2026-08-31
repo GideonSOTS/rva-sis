@@ -1,34 +1,25 @@
 /**
  * Score Entry Page
  *
- * This page coordinates the complete teacher score-entry workflow.
+ * This page coordinates the teacher's digital scorebook.
  *
- * Academic flow:
+ * Academic context now comes from authoritative resources:
  *
- * Academic Year
- *      ↓
- * Term
- *      ↓
- * Class
- *      ↓
- * Subject
- *      ↓
- * Assessment
- *      ↓
- * Student Enrollments
- *      ↓
- * Score Entry
+ * Academic Years API
+ *       ↓
+ * Terms API
+ *       ↓
+ * Classes API
+ *       ↓
+ * Class Subjects API
+ *       ↓
+ * Assessments API
  *
- * Responsibilities:
- * - Load available assessments.
- * - Derive the academic selection hierarchy.
- * - Load the correct class roster.
- * - Merge existing StudentScore records with students.
- * - Track new and edited scores.
- * - Search/filter the score sheet.
- * - Protect unsaved work.
- * - Save new scores in bulk.
- * - PATCH existing scores that were changed.
+ * This prevents academic periods from disappearing when they do
+ * not yet contain assessments.
+ *
+ * Assessment is deliberately the final selection because scores
+ * can only be entered against an existing assessment.
  */
 
 import {
@@ -56,6 +47,19 @@ import ScoreSaveBar from
     "../../components/scores/ScoreSaveBar.jsx";
 
 import {
+    getAcademicYears,
+} from "../../api/academicYears.api.js";
+
+import {
+    getTerms,
+} from "../../api/terms.api.js";
+
+import {
+    getClasses,
+    getClassSubjects,
+} from "../../api/classes.api.js";
+
+import {
     getAssessments,
 } from "../../api/assessments.api.js";
 
@@ -75,12 +79,31 @@ import {
     getStudentName,
     hasUnsavedScoreChange,
     SCORE_ROW_STATUS,
-    uniqueById,
 } from "../../utils/scoreEntry.utils.js";
 
 
 // Provides the complete score-entry interface and coordinates its API requests.
 export default function Scores() {
+    const [
+        academicYears,
+        setAcademicYears,
+    ] = useState([]);
+
+    const [
+        terms,
+        setTerms,
+    ] = useState([]);
+
+    const [
+        classes,
+        setClasses,
+    ] = useState([]);
+
+    const [
+        subjects,
+        setSubjects,
+    ] = useState([]);
+
     const [
         assessments,
         setAssessments,
@@ -127,9 +150,24 @@ export default function Scores() {
     ] = useState("ALL");
 
     const [
+        loadingContext,
+        setLoadingContext,
+    ] = useState(true);
+
+    const [
+        loadingTerms,
+        setLoadingTerms,
+    ] = useState(false);
+
+    const [
+        loadingSubjects,
+        setLoadingSubjects,
+    ] = useState(false);
+
+    const [
         loadingAssessments,
         setLoadingAssessments,
-    ] = useState(true);
+    ] = useState(false);
 
     const [
         loadingSheet,
@@ -157,247 +195,11 @@ export default function Scores() {
     ] = useState(0);
 
 
-    const academicYears =
-        useMemo(
-            () => {
-                const years =
-                    assessments
-                        .map(
-                            (
-                                assessment
-                            ) =>
-                                assessment
-                                    .term
-                                    ?.academicYear
-                        )
-                        .filter(
-                            Boolean
-                        );
-
-                return uniqueById(
-                    years
-                ).sort(
-                    (a, b) =>
-                        new Date(
-                            b.startDate
-                        ) -
-                        new Date(
-                            a.startDate
-                        )
-                );
-            },
-            [assessments]
-        );
-
-
-    const terms =
-        useMemo(
-            () => {
-                if (
-                    !selectedAcademicYearId
-                ) {
-                    return [];
-                }
-
-                return uniqueById(
-                    assessments
-                        .filter(
-                            (
-                                assessment
-                            ) =>
-                                String(
-                                    assessment
-                                        .term
-                                        ?.academicYearId
-                                ) ===
-                                String(
-                                    selectedAcademicYearId
-                                )
-                        )
-                        .map(
-                            (
-                                assessment
-                            ) =>
-                                assessment.term
-                        )
-                ).sort(
-                    (a, b) =>
-                        new Date(
-                            a.startDate
-                        ) -
-                        new Date(
-                            b.startDate
-                        )
-                );
-            },
-            [
-                assessments,
-                selectedAcademicYearId,
-            ]
-        );
-
-
-    const classes =
-        useMemo(
-            () => {
-                if (
-                    !selectedTermId
-                ) {
-                    return [];
-                }
-
-                return uniqueById(
-                    assessments
-                        .filter(
-                            (
-                                assessment
-                            ) =>
-                                String(
-                                    assessment
-                                        .termId
-                                ) ===
-                                String(
-                                    selectedTermId
-                                )
-                        )
-                        .map(
-                            (
-                                assessment
-                            ) =>
-                                assessment.class
-                        )
-                ).sort(
-                    (a, b) =>
-                        a.name.localeCompare(
-                            b.name,
-                            undefined,
-                            {
-                                numeric:
-                                    true,
-                            }
-                        )
-                );
-            },
-            [
-                assessments,
-                selectedTermId,
-            ]
-        );
-
-
-    const subjects =
-        useMemo(
-            () => {
-                if (
-                    !selectedTermId ||
-                    !selectedClassId
-                ) {
-                    return [];
-                }
-
-                return uniqueById(
-                    assessments
-                        .filter(
-                            (
-                                assessment
-                            ) =>
-                                String(
-                                    assessment
-                                        .termId
-                                ) ===
-                                    String(
-                                        selectedTermId
-                                    ) &&
-                                String(
-                                    assessment
-                                        .classId
-                                ) ===
-                                    String(
-                                        selectedClassId
-                                    )
-                        )
-                        .map(
-                            (
-                                assessment
-                            ) =>
-                                assessment.subject
-                        )
-                ).sort(
-                    (a, b) =>
-                        a.name.localeCompare(
-                            b.name
-                        )
-                );
-            },
-            [
-                assessments,
-                selectedTermId,
-                selectedClassId,
-            ]
-        );
-
-
-    const availableAssessments =
-        useMemo(
-            () => {
-                if (
-                    !selectedTermId ||
-                    !selectedClassId ||
-                    !selectedSubjectId
-                ) {
-                    return [];
-                }
-
-                return assessments
-                    .filter(
-                        (
-                            assessment
-                        ) =>
-                            String(
-                                assessment
-                                    .termId
-                            ) ===
-                                String(
-                                    selectedTermId
-                                ) &&
-                            String(
-                                assessment
-                                    .classId
-                            ) ===
-                                String(
-                                    selectedClassId
-                                ) &&
-                            String(
-                                assessment
-                                    .subjectId
-                            ) ===
-                                String(
-                                    selectedSubjectId
-                                )
-                    )
-                    .sort(
-                        (a, b) =>
-                            a.name.localeCompare(
-                                b.name
-                            )
-                    );
-            },
-            [
-                assessments,
-                selectedTermId,
-                selectedClassId,
-                selectedSubjectId,
-            ]
-        );
-
-
     const selectedAssessment =
         useMemo(
             () =>
                 assessments.find(
-                    (
-                        assessment
-                    ) =>
+                    (assessment) =>
                         String(
                             assessment.id
                         ) ===
@@ -408,6 +210,25 @@ export default function Scores() {
             [
                 assessments,
                 selectedAssessmentId,
+            ]
+        );
+
+
+    const selectedTerm =
+        useMemo(
+            () =>
+                terms.find(
+                    (term) =>
+                        String(
+                            term.id
+                        ) ===
+                        String(
+                            selectedTermId
+                        )
+                ) ?? null,
+            [
+                terms,
+                selectedTermId,
             ]
         );
 
@@ -441,6 +262,11 @@ export default function Scores() {
                                 row
                             );
 
+                        const admissionNo =
+                            row.student
+                                .admissionNo ??
+                            "";
+
                         const matchesSearch =
                             !normalizedSearch ||
                             row.studentName
@@ -448,8 +274,7 @@ export default function Scores() {
                                 .includes(
                                     normalizedSearch
                                 ) ||
-                            row.student
-                                .admissionNo
+                            admissionNo
                                 .toLowerCase()
                                 .includes(
                                     normalizedSearch
@@ -499,11 +324,269 @@ export default function Scores() {
         let cancelled =
             false;
 
-        // Loads all active assessments used to derive the cascading academic selectors.
+        // Loads academic years and classes independently of assessment records.
+        async function loadInitialContext() {
+            try {
+                const [
+                    yearResponse,
+                    classResponse,
+                ] =
+                    await Promise.all([
+                        getAcademicYears({
+                            status:
+                                "ACTIVE",
+                        }),
+
+                        getClasses({
+                            status:
+                                "ACTIVE",
+                        }),
+                    ]);
+
+                if (cancelled) {
+                    return;
+                }
+
+                const loadedYears =
+                    yearResponse
+                        .academicYears ??
+                    [];
+
+                setAcademicYears(
+                    loadedYears
+                );
+
+                setClasses(
+                    classResponse
+                        .classes ??
+                    []
+                );
+
+                const currentYear =
+                    loadedYears.find(
+                        (year) =>
+                            year.isCurrent
+                    );
+
+                if (currentYear) {
+                    setSelectedAcademicYearId(
+                        String(
+                            currentYear.id
+                        )
+                    );
+                }
+            } catch (
+                loadError
+            ) {
+                if (
+                    !cancelled
+                ) {
+                    setError(
+                        loadError.message ||
+                        "Unable to load academic context."
+                    );
+                }
+            } finally {
+                if (
+                    !cancelled
+                ) {
+                    setLoadingContext(
+                        false
+                    );
+                }
+            }
+        }
+
+        loadInitialContext();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+
+    useEffect(() => {
+        if (
+            !selectedAcademicYearId
+        ) {
+            return undefined;
+        }
+
+        let cancelled =
+            false;
+
+        // Loads every term belonging to the selected academic year, including archived terms.
+        async function loadTerms() {
+            try {
+                setLoadingTerms(
+                    true
+                );
+
+                const response =
+                    await getTerms({
+                        academicYearId:
+                            selectedAcademicYearId,
+                    });
+
+                if (cancelled) {
+                    return;
+                }
+
+                const loadedTerms =
+                    response.terms ??
+                    [];
+
+                setTerms(
+                    loadedTerms
+                );
+
+                const currentTerm =
+                    loadedTerms.find(
+                        (term) =>
+                            term.isCurrent
+                    );
+
+                if (currentTerm) {
+                    setSelectedTermId(
+                        String(
+                            currentTerm.id
+                        )
+                    );
+                }
+            } catch (
+                loadError
+            ) {
+                if (
+                    !cancelled
+                ) {
+                    setError(
+                        loadError.message ||
+                        "Unable to load terms."
+                    );
+                }
+            } finally {
+                if (
+                    !cancelled
+                ) {
+                    setLoadingTerms(
+                        false
+                    );
+                }
+            }
+        }
+
+        loadTerms();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        selectedAcademicYearId,
+    ]);
+
+
+    useEffect(() => {
+        if (
+            !selectedClassId
+        ) {
+            return undefined;
+        }
+
+        let cancelled =
+            false;
+
+        // Loads the subjects officially assigned to the selected class.
+        async function loadClassSubjects() {
+            try {
+                setLoadingSubjects(
+                    true
+                );
+
+                const response =
+                    await getClassSubjects(
+                        selectedClassId
+                    );
+
+                if (cancelled) {
+                    return;
+                }
+
+                const loadedSubjects =
+                    (
+                        response.subjects ??
+                        []
+                    )
+                        .map(
+                            (classSubject) =>
+                                classSubject.subject
+                        )
+                        .filter(Boolean);
+
+                setSubjects(
+                    loadedSubjects
+                );
+            } catch (
+                loadError
+            ) {
+                if (
+                    !cancelled
+                ) {
+                    setError(
+                        loadError.message ||
+                        "Unable to load class subjects."
+                    );
+                }
+            } finally {
+                if (
+                    !cancelled
+                ) {
+                    setLoadingSubjects(
+                        false
+                    );
+                }
+            }
+        }
+
+        loadClassSubjects();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [
+        selectedClassId,
+    ]);
+
+
+    useEffect(() => {
+        if (
+            !selectedTermId ||
+            !selectedClassId ||
+            !selectedSubjectId
+        ) {
+            return undefined;
+        }
+
+        let cancelled =
+            false;
+
+        // Loads only assessments matching the selected term, class and subject.
         async function loadAssessments() {
             try {
-                const result =
+                setLoadingAssessments(
+                    true
+                );
+
+                const response =
                     await getAssessments({
+                        termId:
+                            selectedTermId,
+
+                        classId:
+                            selectedClassId,
+
+                        subjectId:
+                            selectedSubjectId,
+
                         status:
                             "ACTIVE",
                     });
@@ -512,46 +595,10 @@ export default function Scores() {
                     return;
                 }
 
-                const loadedAssessments =
-                    result.assessments ??
-                    [];
-
                 setAssessments(
-                    loadedAssessments
+                    response.assessments ??
+                    []
                 );
-
-                const currentAssessment =
-                    loadedAssessments.find(
-                        (
-                            assessment
-                        ) =>
-                            assessment
-                                .term
-                                ?.academicYear
-                                ?.isCurrent &&
-                            assessment
-                                .term
-                                ?.isCurrent
-                    );
-
-                if (
-                    currentAssessment
-                ) {
-                    setSelectedAcademicYearId(
-                        String(
-                            currentAssessment
-                                .term
-                                .academicYearId
-                        )
-                    );
-
-                    setSelectedTermId(
-                        String(
-                            currentAssessment
-                                .termId
-                        )
-                    );
-                }
             } catch (
                 loadError
             ) {
@@ -579,7 +626,11 @@ export default function Scores() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [
+        selectedTermId,
+        selectedClassId,
+        selectedSubjectId,
+    ]);
 
 
     useEffect(() => {
@@ -592,12 +643,12 @@ export default function Scores() {
         let cancelled =
             false;
 
-        // Loads the selected assessment's active roster and existing score records.
+        // Loads the assessment roster and merges existing score records into it.
         async function loadScoreSheet() {
             try {
                 const [
-                    enrollmentResult,
-                    scoreResult,
+                    enrollmentResponse,
+                    scoreResponse,
                 ] =
                     await Promise.all([
                         getEnrollments({
@@ -630,21 +681,19 @@ export default function Scores() {
                 }
 
                 const enrollments =
-                    enrollmentResult
+                    enrollmentResponse
                         .enrollments ??
                     [];
 
                 const existingScores =
-                    scoreResult
+                    scoreResponse
                         .studentScores ??
                     [];
 
                 const scoreMap =
                     new Map(
                         existingScores.map(
-                            (
-                                studentScore
-                            ) => [
+                            (studentScore) => [
                                 studentScore
                                     .enrollmentId,
 
@@ -656,9 +705,7 @@ export default function Scores() {
                 const nextRows =
                     enrollments
                         .map(
-                            (
-                                enrollment
-                            ) => {
+                            (enrollment) => {
                                 const existingScore =
                                     scoreMap.get(
                                         enrollment.id
@@ -748,7 +795,7 @@ export default function Scores() {
             return undefined;
         }
 
-        // Warns the user before closing or refreshing the browser with unsaved marks.
+        // Warns before refreshing or closing the page while score changes remain unsaved.
         function handleBeforeUnload(
             event
         ) {
@@ -774,7 +821,7 @@ export default function Scores() {
     ]);
 
 
-    // Confirms whether the teacher is willing to discard unsaved score changes.
+    // Confirms whether unsaved score changes may safely be discarded.
     function confirmDiscardChanges() {
         if (
             !hasUnsavedChanges
@@ -793,7 +840,7 @@ export default function Scores() {
     }
 
 
-    // Clears the current score sheet and its temporary interface state.
+    // Clears temporary score-sheet state without changing academic master data.
     function clearScoreSheet() {
         setRows([]);
         setSearchTerm("");
@@ -806,20 +853,10 @@ export default function Scores() {
     }
 
 
-    // Changes the academic year and resets all lower-level academic selections.
+    // Changes academic year and resets all lower academic selections.
     function handleAcademicYearChange(
         event
     ) {
-        const value =
-            event.target.value;
-
-        if (
-            value ===
-            selectedAcademicYearId
-        ) {
-            return;
-        }
-
         if (
             !confirmDiscardChanges()
         ) {
@@ -829,8 +866,12 @@ export default function Scores() {
         clearScoreSheet();
 
         setSelectedAcademicYearId(
-            value
+            event.target.value
         );
+
+        setTerms([]);
+        setSubjects([]);
+        setAssessments([]);
 
         setSelectedTermId("");
         setSelectedClassId("");
@@ -839,20 +880,10 @@ export default function Scores() {
     }
 
 
-    // Changes the term and resets class, subject, and assessment selections.
+    // Changes term and resets selections that depend on that term.
     function handleTermChange(
         event
     ) {
-        const value =
-            event.target.value;
-
-        if (
-            value ===
-            selectedTermId
-        ) {
-            return;
-        }
-
         if (
             !confirmDiscardChanges()
         ) {
@@ -862,29 +893,22 @@ export default function Scores() {
         clearScoreSheet();
 
         setSelectedTermId(
-            value
+            event.target.value
         );
 
         setSelectedClassId("");
         setSelectedSubjectId("");
         setSelectedAssessmentId("");
+
+        setSubjects([]);
+        setAssessments([]);
     }
 
 
-    // Changes the class and clears selections that depend on that class.
+    // Changes class and resets its subject and assessment selections.
     function handleClassChange(
         event
     ) {
-        const value =
-            event.target.value;
-
-        if (
-            value ===
-            selectedClassId
-        ) {
-            return;
-        }
-
         if (
             !confirmDiscardChanges()
         ) {
@@ -894,28 +918,21 @@ export default function Scores() {
         clearScoreSheet();
 
         setSelectedClassId(
-            value
+            event.target.value
         );
 
         setSelectedSubjectId("");
         setSelectedAssessmentId("");
+
+        setSubjects([]);
+        setAssessments([]);
     }
 
 
-    // Changes the subject and clears the previously selected assessment.
+    // Changes subject and clears any assessment from the previous subject.
     function handleSubjectChange(
         event
     ) {
-        const value =
-            event.target.value;
-
-        if (
-            value ===
-            selectedSubjectId
-        ) {
-            return;
-        }
-
         if (
             !confirmDiscardChanges()
         ) {
@@ -925,27 +942,18 @@ export default function Scores() {
         clearScoreSheet();
 
         setSelectedSubjectId(
-            value
+            event.target.value
         );
 
         setSelectedAssessmentId("");
+        setAssessments([]);
     }
 
 
-    // Selects an assessment and prepares the interface to load its score sheet.
+    // Changes the selected assessment and prepares its score sheet for loading.
     function handleAssessmentChange(
         event
     ) {
-        const value =
-            event.target.value;
-
-        if (
-            value ===
-            selectedAssessmentId
-        ) {
-            return;
-        }
-
         if (
             !confirmDiscardChanges()
         ) {
@@ -953,6 +961,9 @@ export default function Scores() {
         }
 
         clearScoreSheet();
+
+        const value =
+            event.target.value;
 
         setSelectedAssessmentId(
             value
@@ -966,7 +977,7 @@ export default function Scores() {
     }
 
 
-    // Updates one student's score locally without immediately writing to the database.
+    // Updates one score locally while the teacher is editing the sheet.
     function handleScoreChange(
         enrollmentId,
         value
@@ -992,7 +1003,7 @@ export default function Scores() {
     }
 
 
-    // Changes the client-side student search value.
+    // Updates the student-search text used to filter the visible score table.
     function handleSearchChange(
         event
     ) {
@@ -1002,7 +1013,7 @@ export default function Scores() {
     }
 
 
-    // Changes which score-row status is currently displayed.
+    // Changes the current score-table status filter.
     function handleViewFilterChange(
         filter
     ) {
@@ -1012,7 +1023,7 @@ export default function Scores() {
     }
 
 
-    // Restores saved scores and removes newly entered unsaved scores.
+    // Restores saved values and removes unsaved new values from the score sheet.
     function handleResetChanges() {
         if (
             !hasUnsavedChanges
@@ -1020,12 +1031,11 @@ export default function Scores() {
             return;
         }
 
-        const confirmed =
-            window.confirm(
+        if (
+            !window.confirm(
                 "Reset all unsaved score changes?"
-            );
-
-        if (!confirmed) {
+            )
+        ) {
             return;
         }
 
@@ -1050,7 +1060,7 @@ export default function Scores() {
     }
 
 
-    // Validates scores before the frontend sends them to the backend.
+    // Validates visible score values before any write request reaches the API.
     function validateRowsForSave() {
         if (
             !selectedAssessment
@@ -1067,7 +1077,7 @@ export default function Scores() {
                 row.score ===
                     ""
             ) {
-                return `A saved score for ${row.studentName} cannot be cleared. Enter a score instead.`;
+                return `A saved score for ${row.studentName} cannot be cleared.`;
             }
 
             if (
@@ -1104,7 +1114,7 @@ export default function Scores() {
     }
 
 
-    // Saves new scores in bulk and updates already-recorded scores that changed.
+    // Saves new scores in bulk and patches previously stored scores that changed.
     async function handleSaveScores() {
         const validationMessage =
             validateRowsForSave();
@@ -1248,7 +1258,7 @@ export default function Scores() {
                         </h2>
 
                         <p className="mt-1 text-sm text-gray-600">
-                            Select an assessment, enter student marks, and save your changes.
+                            Select an academic period, subject and assessment to enter marks.
                         </p>
                     </header>
 
@@ -1266,7 +1276,7 @@ export default function Scores() {
                             subjects
                         }
                         assessments={
-                            availableAssessments
+                            assessments
                         }
                         academicYearId={
                             selectedAcademicYearId
@@ -1298,7 +1308,16 @@ export default function Scores() {
                         onAssessmentChange={
                             handleAssessmentChange
                         }
-                        loading={
+                        loadingContext={
+                            loadingContext
+                        }
+                        loadingTerms={
+                            loadingTerms
+                        }
+                        loadingSubjects={
+                            loadingSubjects
+                        }
+                        loadingAssessments={
                             loadingAssessments
                         }
                         disabled={
@@ -1306,14 +1325,22 @@ export default function Scores() {
                         }
                     />
 
+                    {selectedTerm
+                        ?.status ===
+                        "ARCHIVED" && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                            This term is archived. You are viewing an older academic period.
+                        </div>
+                    )}
+
                     {error && (
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
                             {error}
                         </div>
                     )}
 
                     {success && (
-                        <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-700">
+                        <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-green-700">
                             {
                                 success
                             }
@@ -1327,7 +1354,7 @@ export default function Scores() {
                             </h3>
 
                             <p className="mt-2 text-sm text-gray-500">
-                                Complete the academic selections above to open the class score sheet.
+                                If no assessment appears after choosing a term, class and subject, create the assessment first.
                             </p>
                         </section>
                     )}
@@ -1339,51 +1366,37 @@ export default function Scores() {
                                     Current Assessment
                                 </p>
 
-                                <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                                    <div>
-                                        <h3 className="text-xl font-bold text-gray-900">
-                                            {
-                                                selectedAssessment
-                                                    .subject
-                                                    ?.name
-                                            }
-                                            {" — "}
-                                            {
-                                                selectedAssessment
-                                                    .name
-                                            }
-                                        </h3>
+                                <h3 className="mt-2 text-xl font-bold text-gray-900">
+                                    {
+                                        selectedAssessment
+                                            .subject
+                                            ?.name
+                                    }
+                                    {" — "}
+                                    {
+                                        selectedAssessment
+                                            .name
+                                    }
+                                </h3>
 
-                                        <p className="mt-1 text-sm text-gray-500">
-                                            {
-                                                selectedAssessment
-                                                    .class
-                                                    ?.name
-                                            }
-                                            {" • "}
-                                            {
-                                                selectedAssessment
-                                                    .term
-                                                    ?.name
-                                            }
-                                            {" • "}
-                                            {
-                                                selectedAssessment
-                                                    .term
-                                                    ?.academicYear
-                                                    ?.name
-                                            }
-                                        </p>
-                                    </div>
-
-                                    <p className="text-sm font-semibold text-gray-700">
-                                        Maximum:{" "}
-                                        {
-                                            selectedAssessment
-                                                .maxScore
-                                        }
-                                    </p>
-                                </div>
+                                <p className="mt-1 text-sm text-gray-500">
+                                    {
+                                        selectedAssessment
+                                            .class
+                                            ?.name
+                                    }
+                                    {" • "}
+                                    {
+                                        selectedAssessment
+                                            .term
+                                            ?.name
+                                    }
+                                    {" • Maximum "}
+                                    {
+                                        selectedAssessment
+                                            .maxScore
+                                    }
+                                </p>
                             </section>
 
                             <ScoreSummary
@@ -1423,14 +1436,8 @@ export default function Scores() {
                                     </div>
                                 ) : rows.length ===
                                   0 ? (
-                                    <div className="p-10 text-center">
-                                        <h3 className="font-semibold text-gray-800">
-                                            No students found
-                                        </h3>
-
-                                        <p className="mt-2 text-sm text-gray-500">
-                                            There are no active enrollments for this class and academic period.
-                                        </p>
+                                    <div className="p-10 text-center text-gray-500">
+                                        No active students are enrolled for this academic context.
                                     </div>
                                 ) : (
                                     <ScoreEntryTable

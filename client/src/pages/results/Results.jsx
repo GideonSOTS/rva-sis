@@ -302,8 +302,6 @@ export default function Results() {
                 const result =
                     await getTerms({
                         academicYearId,
-                        status:
-                            "ACTIVE",
                     });
 
                 if (cancelled) {
@@ -324,16 +322,14 @@ export default function Results() {
                             term.isCurrent
                     );
 
-                if (
-                    currentTerm &&
-                    !termId
-                ) {
-                    setTermId(
-                        String(
-                            currentTerm.id
-                        )
-                    );
-                }
+                if (currentTerm) {
+    setTermId(
+        String(
+            currentTerm.id
+        )
+    );
+}
+
             } catch (
                 loadError
             ) {
@@ -355,7 +351,6 @@ export default function Results() {
         };
     }, [
         academicYearId,
-        termId,
     ]);
 
 

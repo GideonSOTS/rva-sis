@@ -129,27 +129,35 @@ export default function ResultContextFilters({
                         </option>
 
                         {terms.map(
-                            (term) => (
-                                <option
-                                    key={
-                                        term.id
-                                    }
-                                    value={
-                                        term.id
-                                    }
-                                >
-                                    {
-                                        term.name
-                                    }
+    (term) => (
+        <option
+            key={
+                term.id
+            }
+            value={
+                term.id
+            }
+        >
+            {
+                term.name
+            }
 
-                                    {
-                                        term.isCurrent
-                                            ? " • Current"
-                                            : ""
-                                    }
-                                </option>
-                            )
-                        )}
+            {
+                term.isCurrent
+                    ? " • Current"
+                    : ""
+            }
+
+            {
+                term.status ===
+                "ARCHIVED"
+                    ? " • Archived"
+                    : ""
+            }
+        </option>
+    )
+)}
+
                     </select>
                 </div>
 
