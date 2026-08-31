@@ -116,13 +116,18 @@ export default function AppRoutes() {
             />
 
             <Route
-                path="/academic-years"
-                element={
-                    <ProtectedRoute>
-                        <AcademicYears />
-                    </ProtectedRoute>
-                }
-            />
+    path="/academic-years"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+            ]}
+        >
+            <AcademicYears />
+        </ProtectedRoute>
+    }
+/>
+
 
             <Route
                 path="/terms"

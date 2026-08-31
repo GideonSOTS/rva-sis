@@ -15,10 +15,17 @@ export const navigationItems = [
         roles: ["ADMIN", "TEACHER"],
     },
     {
-        label: "Academic Years",
-        to: "/academic-years",
-        roles: ["ADMIN", "TEACHER"],
-    },
+    label:
+        "Academic Years",
+
+    to:
+        "/academic-years",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+
     {
         label: "Terms",
         to: "/terms",
