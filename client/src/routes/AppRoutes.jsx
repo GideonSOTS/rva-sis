@@ -140,13 +140,18 @@ export default function AppRoutes() {
             />
 
             <Route
-                path="/classes"
-                element={
-                    <ProtectedRoute>
-                        <Classes />
-                    </ProtectedRoute>
-                }
-            />
+    path="/classes"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN"
+            ]}
+        >
+            <Classes />
+        </ProtectedRoute>
+    }
+/>
+
 
             <Route
                 path="/subjects"
