@@ -54,6 +54,7 @@ import ResultDetails from
 
 
 
+
 export default function AppRoutes() {
     return (
         <Routes>
@@ -239,6 +240,20 @@ export default function AppRoutes() {
         </ProtectedRoute>
     }
 />
+
+<Route
+    path="/terms"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+            ]}
+        >
+            <Terms />
+        </ProtectedRoute>
+    }
+/>
+
 
             <Route
                 path="*"

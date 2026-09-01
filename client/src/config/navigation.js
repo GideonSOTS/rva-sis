@@ -5,16 +5,6 @@ export const navigationItems = [
         roles: ["ADMIN", "TEACHER", "PARENT"],
     },
     {
-        label: "Students",
-        to: "/students",
-        roles: ["ADMIN", "TEACHER"],
-    },
-    {
-        label: "Parents",
-        to: "/parents",
-        roles: ["ADMIN", "TEACHER"],
-    },
-    {
     label:
         "Academic Years",
 
@@ -25,22 +15,63 @@ export const navigationItems = [
         "ADMIN",
     ],
 },
+{
+    label:
+        "Terms",
 
-    {
-        label: "Terms",
-        to: "/terms",
-        roles: ["ADMIN", "TEACHER"],
-    },
-    {
-        label: "Classes",
-        to: "/classes",
-        roles: ["ADMIN", "TEACHER"],
-    },
-    {
-        label: "Subjects",
-        to: "/subjects",
-        roles: ["ADMIN", "TEACHER"],
-    },
+    to:
+        "/terms",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+{
+    label:
+        "Classes",
+
+    to:
+        "/classes",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+{
+    label:
+        "Subjects",
+
+    to:
+        "/subjects",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+{
+    label:
+        "Students",
+
+    to:
+        "/students",
+
+    roles: [
+        "ADMIN",
+        "TEACHER",
+    ],
+},
+{
+    label:
+        "Parents",
+
+    to:
+        "/parents",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+
     {
         label: "Enrollments",
         to: "/enrollments",
