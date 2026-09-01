@@ -20,6 +20,11 @@ import {
     updateClassStatus,
 } from "./class.controller.js";
 
+import {
+   assignSubjectToClass,
+   getClassSubjects,
+   removeSubjectFromClass
+} from "./class-subject.controller.js";
 
 import {
     authenticate,
@@ -47,6 +52,40 @@ router.get(
     getClasses
 );
 
+// Get subjects assigned to a class
+router.get(
+    "/:id/subjects",
+    authenticate,
+    authorize(
+        "ADMIN",
+        "TEACHER"
+    ),
+    getClassSubjects
+);
+
+
+
+// Assign subject to class
+router.post(
+    "/:id/subjects",
+    authenticate,
+    authorize(
+        "ADMIN"
+    ),
+    assignSubjectToClass
+);
+
+
+
+// Remove subject from class
+router.delete(
+    "/:id/subjects/:subjectId",
+    authenticate,
+    authorize(
+        "ADMIN"
+    ),
+    removeSubjectFromClass
+);
 
 
 // Get single class
