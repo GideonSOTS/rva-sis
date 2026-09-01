@@ -16,6 +16,7 @@ import {
 
 import {
     CLASS_LEVELS,
+    CLASS_NAMES,
     CLASS_STATUS,
 } from "./class.constants.js";
 
@@ -33,10 +34,16 @@ export const createClassSchema =
             )
             .max(50),
 
-        level:
-            z.enum(
-                CLASS_LEVELS
-            ),
+       level:
+    z.enum(
+        CLASS_LEVELS
+    ),
+
+name:
+    z.enum(
+        CLASS_NAMES
+    ),
+
 
     });
 
@@ -53,9 +60,15 @@ export const updateClassSchema =
             .optional(),
 
         level:
-            z.enum(
-                CLASS_LEVELS
-            )
+    z.enum(
+        CLASS_LEVELS
+    ),
+
+name:
+    z.enum(
+        CLASS_NAMES
+    )
+
             .optional(),
 
     });

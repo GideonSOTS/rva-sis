@@ -17,26 +17,29 @@ import {
 
 
 import {
-
     createClass,
-
     findClassById,
-
     findClassByNameAndLevel,
-
     findClasses,
-
     updateClass,
-
     updateClassStatus,
-
 } from "./class.repository.js";
+
+
+import {
+    CLASS_LEVEL_MAP,
+} from "./class.constants.js";
 
 
 // Creates a new Class after validating duplicates.
 export async function createClassService(
     data
 ) {
+    validateClassLevel(
+    data.name,
+    data.level
+);
+
 
     const existing =
         await findClassByNameAndLevel(
@@ -150,6 +153,12 @@ export async function updateClassService(
         data.level ??
         existing.level;
 
+        validateClassLevel(
+    name,
+    level
+);
+
+
 
 
     const duplicate =
@@ -222,9 +231,6 @@ export async function updateClassStatusService(
         );
 
     }
-
-
-
     return updateClassStatus(
 
         id,
@@ -232,5 +238,65 @@ export async function updateClassStatusService(
         status
 
     );
+
+}
+
+function validateClassLevel(
+    name,
+    level
+) {
+
+    const allowedClasses =
+        CLASS_LEVEL_MAP[level];
+
+
+    if (
+        !allowedClasses ||
+        !allowedClasses.includes(name)
+    ) {
+
+        throw new AppError(
+            `${name} does not belong to ${level}.`,
+            400
+        );
+
+    }
+
+}
+
+/**
+ * Ensures the selected class name belongs to the selected educational level.
+ *
+ * Example:
+ *
+ * Basic One + Lower Basic ✅
+ *
+ * Basic One + Upper Basic ❌
+ *
+ * This prevents incorrect academic classification.
+ */
+function validateClassLevel(
+    name,
+    level
+) {
+
+    const allowedClasses =
+        CLASS_LEVEL_MAP[level];
+
+
+    if (
+        !allowedClasses ||
+        !allowedClasses.includes(name)
+    ) {
+
+        throw new AppError(
+
+            `${name} does not belong to ${level}.`,
+
+            400
+
+        );
+
+    }
 
 }
