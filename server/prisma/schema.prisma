@@ -150,7 +150,7 @@ model Term {
 
 model Class {
   id     Int    @id @default(autoincrement())
-  name   String @unique
+  name   String
   level  String
   status String @default("ACTIVE")
 
@@ -162,6 +162,8 @@ model Class {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([name, level])
 }
 
 model Subject {

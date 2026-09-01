@@ -1,129 +1,309 @@
+/**
+ * Class Controller Module
+ *
+ * Handles HTTP requests related to Classes.
+ *
+ * Controllers validate requests and communicate with the service layer.
+ */
+
 import {
+
     createClassService,
-    getClassesService,
+
     getClassByIdService,
-    updateClassService
+
+    getClassesService,
+
+    updateClassService,
+
+    updateClassStatusService,
+
 } from "./class.service.js";
 
+
 import {
+
     createClassSchema,
-    getClassesSchema,
-    updateClassSchema
+
+    updateClassSchema,
+
+    updateClassStatusSchema,
+
 } from "./class.validation.js";
 
-export async function createClass(
-    req,
-    res,
-    next
+
+
+// Converts route parameters into valid numeric IDs.
+function parseId(
+    value
 ) {
-    const validationResult =
-        createClassSchema.safeParse(
-            req.body
-        );
 
-    if (!validationResult.success) {
-        return res.status(400).json({
-            message: "Validation failed.",
-            errors: validationResult.error.flatten(),
-        });
+    const id =
+        Number(value);
+
+
+    if (
+
+        !Number.isInteger(id) ||
+
+        id <= 0
+
+    ) {
+
+        return null;
+
     }
 
-    try {
-        const schoolClass =
-            await createClassService(
-                validationResult.data
-            );
 
-        return res.status(201).json({
-            message: "Class created successfully.",
-            class: schoolClass,
-        });
-    } catch (error) {
-        next(error);
-    }
+    return id;
+
 }
 
+
+
+// Gets all Classes.
 export async function getClasses(
     req,
     res,
     next
 ) {
+
     try {
+
         const classes =
             await getClassesService(
                 req.query.status
             );
 
-        return res.status(200).json({
+
+        return res.json({
+
             classes,
+
         });
-    } catch (error) {
+
+
+    } catch(error) {
+
         next(error);
+
     }
+
 }
 
+
+// Gets one Class.
 export async function getClassById(
     req,
     res,
     next
 ) {
-    const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            message: "Invalid class ID.",
-        });
-    }
+    const id =
+        parseId(
+            req.params.id
+        );
+
 
     try {
-        const schoolClass =
-            await getClassByIdService(id);
 
-        return res.status(200).json({
-            class: schoolClass,
+        const classData =
+            await getClassByIdService(
+                id
+            );
+
+
+        return res.json({
+
+            class:
+                classData,
+
         });
-    } catch (error) {
+
+
+    } catch(error) {
+
         next(error);
+
     }
+
 }
 
+
+// Creates a Class.
+export async function createClass(
+    req,
+    res,
+    next
+) {
+
+    const validation =
+        createClassSchema.safeParse(
+            req.body
+        );
+
+
+    if (!validation.success) {
+
+        return res.status(400).json({
+
+            message:
+                "Validation failed.",
+
+            errors:
+                validation.error.flatten(),
+
+        });
+
+    }
+
+
+    try {
+
+        const classData =
+            await createClassService(
+                validation.data
+            );
+
+
+        return res.status(201).json({
+
+            message:
+                "Class created successfully.",
+
+            class:
+                classData,
+
+        });
+
+
+    } catch(error) {
+
+        next(error);
+
+    }
+
+}
+
+
+// Updates a Class.
 export async function updateClass(
     req,
     res,
     next
 ) {
-    const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            message: "Invalid class ID.",
-        });
-    }
+    const id =
+        parseId(
+            req.params.id
+        );
 
-    const validationResult =
+
+    const validation =
         updateClassSchema.safeParse(
             req.body
         );
 
-    if (!validationResult.success) {
+
+    if (!validation.success) {
+
         return res.status(400).json({
-            message: "Validation failed.",
-            errors: validationResult.error.flatten(),
+
+            message:
+                "Validation failed.",
+
         });
+
     }
+
 
     try {
-        const schoolClass =
+
+        const classData =
             await updateClassService(
                 id,
-                validationResult.data
+                validation.data
             );
 
-        return res.status(200).json({
-            message: "Class updated successfully.",
-            class: schoolClass,
+
+        return res.json({
+
+            message:
+                "Class updated successfully.",
+
+            class:
+                classData,
+
         });
-    } catch (error) {
+
+
+    } catch(error) {
+
         next(error);
+
     }
+
+}
+
+
+// Updates Class status.
+export async function updateClassStatus(
+    req,
+    res,
+    next
+) {
+
+    const id =
+        parseId(
+            req.params.id
+        );
+
+
+    const validation =
+        updateClassStatusSchema.safeParse(
+            req.body
+        );
+
+
+    if (!validation.success) {
+
+        return res.status(400).json({
+
+            message:
+                "Invalid status.",
+
+        });
+
+    }
+
+
+    try {
+
+        const classData =
+            await updateClassStatusService(
+
+                id,
+
+                validation.data.status
+
+            );
+
+
+        return res.json({
+
+            message:
+                "Class status updated.",
+
+            class:
+                classData,
+
+        });
+
+
+    } catch(error) {
+
+        next(error);
+
+    }
+
 }

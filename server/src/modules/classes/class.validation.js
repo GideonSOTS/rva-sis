@@ -1,41 +1,72 @@
-import { z } from "zod";
+/**
+ * Class Validation Module
+ *
+ * Validates incoming Class data.
+ *
+ * A Class represents a permanent school structure.
+ *
+ * Students are connected through Enrollment, not directly.
+ * This allows students to move between classes every academic year
+ * while preserving history.
+ */
 
-export const createClassSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(2)
-        .max(50),
+import {
+    z,
+} from "zod";
 
-    level: z
-        .string()
-        .trim()
-        .min(1)
-        .max(30),
-});
+import {
+    CLASS_LEVELS,
+    CLASS_STATUS,
+} from "./class.constants.js";
 
-export const updateClassSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(2)
-        .max(50)
-        .optional(),
 
-    level: z
-        .string()
-        .trim()
-        .min(1)
-        .max(30)
-        .optional(),
+export const createClassSchema =
+    z.object({
 
-    status: z
-        .enum(["ACTIVE", "ARCHIVED"])
-        .optional(),
-});
+        name:
+            z
+            .string()
+            .trim()
+            .min(
+                2,
+                "Class name is required."
+            )
+            .max(50),
 
-export const getClassesSchema = z.object({
-    status: z
-        .enum(["ACTIVE", "ARCHIVED"])
-        .optional(),
-});
+        level:
+            z.enum(
+                CLASS_LEVELS
+            ),
+
+    });
+
+
+export const updateClassSchema =
+    z.object({
+
+        name:
+            z
+            .string()
+            .trim()
+            .min(2)
+            .max(50)
+            .optional(),
+
+        level:
+            z.enum(
+                CLASS_LEVELS
+            )
+            .optional(),
+
+    });
+
+
+export const updateClassStatusSchema =
+    z.object({
+
+        status:
+            z.enum(
+                CLASS_STATUS
+            ),
+
+    });

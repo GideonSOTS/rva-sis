@@ -1,82 +1,127 @@
-import { z } from "zod";
+/**
+ * Term Validation Module
+ *
+ * This module validates all data entering the Term API.
+ *
+ * Key concepts:
+ *
+ * - Every Term belongs to one Academic Year.
+ * - A school session contains First, Second and Third Term only.
+ * - Term dates must use YYYY-MM-DD format.
+ * - The service layer performs deeper rules such as checking whether
+ *   dates fall inside the Academic Year and whether terms overlap.
+ */
 
-export const createTermSchema = z.object({
-    academicYearId: z
-        .coerce
-        .number()
-        .int()
-        .positive(),
+import {
+    z,
+} from "zod";
 
-    name: z
+export const TERM_NAMES = [
+    "First Term",
+    "Second Term",
+    "Third Term",
+];
+
+const dateSchema =
+    z
         .string()
         .trim()
-        .min(3)
-        .max(30),
+        .regex(
+            /^\d{4}-\d{2}-\d{2}$/,
+            "Date must use YYYY-MM-DD format."
+        );
 
-    startDate: z
-        .coerce
-        .date(),
 
-    endDate: z
-        .coerce
-        .date(),
+export const createTermSchema =
+    z.object({
+        academicYearId:
+            z.coerce
+                .number()
+                .int()
+                .positive(),
 
-    isCurrent: z
-        .boolean()
-        .optional()
-        .default(false),
-}).refine(
-    (data) => data.endDate > data.startDate,
-    {
-        message: "End date must be after start date.",
-        path: ["endDate"],
-    }
-);
+        name:
+            z.enum(
+                TERM_NAMES
+            ),
 
-export const updateTermSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(3)
-        .max(30)
-        .optional(),
+        startDate:
+            dateSchema,
 
-    startDate: z
-        .coerce
-        .date()
-        .optional(),
+        endDate:
+            dateSchema,
 
-    endDate: z
-        .coerce
-        .date()
-        .optional(),
+        isCurrent:
+            z.boolean()
+                .optional()
+                .default(false),
+    });
 
-    status: z
-        .enum(["ACTIVE", "ARCHIVED"])
-        .optional(),
-}).refine(
-    (data) => {
-        if (data.startDate && data.endDate) {
-            return data.endDate > data.startDate;
-        }
 
-        return true;
-    },
-    {
-        message: "End date must be after start date.",
-        path: ["endDate"],
-    }
-);
+export const updateTermSchema =
+    z.object({
+        name:
+            z.enum(
+                TERM_NAMES
+            )
+            .optional(),
 
-export const getTermsSchema = z.object({
-    academicYearId: z
-        .coerce
-        .number()
-        .int()
-        .positive()
-        .optional(),
+        startDate:
+            dateSchema
+                .optional(),
 
-    status: z
-        .enum(["ACTIVE", "ARCHIVED"])
-        .optional(),
-});
+        endDate:
+            dateSchema
+                .optional(),
+    });
+
+
+export const updateTermStatusSchema =
+    z.object({
+        status:
+            z.enum([
+                "ACTIVE",
+                "ARCHIVED",
+            ]),
+    });
+
+
+export const getTermsSchema =
+    z.object({
+        academicYearId:
+            z.coerce
+                .number()
+                .int()
+                .positive()
+                .optional(),
+
+        status:
+            z.enum([
+                "ACTIVE",
+                "ARCHIVED",
+            ])
+            .optional(),
+
+        isCurrent:
+            z
+                .enum([
+                    "true",
+                    "false",
+                ])
+                .optional()
+                .transform(
+                    (value) => {
+                        if (
+                            value ===
+                            undefined
+                        ) {
+                            return undefined;
+                        }
+
+                        return (
+                            value ===
+                            "true"
+                        );
+                    }
+                ),
+    });

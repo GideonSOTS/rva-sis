@@ -183,44 +183,55 @@ export async function updateAcademicYearStatus(
 }
 
 
-// Makes one academic year current while automatically clearing every previous current year.
+// Makes one Academic Year current and clears any old current-term context.
 export async function makeAcademicYearCurrent(
     id
 ) {
     return prisma.$transaction(
         async (tx) => {
-            await tx.academicYear
-                .updateMany({
-                    where: {
-                        isCurrent:
-                            true,
-                    },
+            // Only one Academic Year may be current.
+            await tx.academicYear.updateMany({
+                where: {
+                    isCurrent: true,
+                },
 
-                    data: {
-                        isCurrent:
-                            false,
-                    },
-                });
+                data: {
+                    isCurrent: false,
+                },
+            });
 
-            return tx.academicYear
-                .update({
-                    where: {
-                        id,
-                    },
+            /*
+             * A Term belongs to an Academic Year.
+             *
+             * When the current Academic Year changes, the previously
+             * current Term must also stop being current. The administrator
+             * will explicitly select the current Term for the new session.
+             */
+            await tx.term.updateMany({
+                where: {
+                    isCurrent: true,
+                },
 
-                    data: {
-                        isCurrent:
-                            true,
+                data: {
+                    isCurrent: false,
+                },
+            });
 
-                        status:
-                            "ACTIVE",
-                    },
+            return tx.academicYear.update({
+                where: {
+                    id,
+                },
 
-                    include: {
-                        terms:
-                            true,
-                    },
-                });
+                data: {
+                    isCurrent: true,
+                    status: "ACTIVE",
+                },
+
+                include: {
+                    terms: true,
+                },
+            });
         }
     );
 }
+

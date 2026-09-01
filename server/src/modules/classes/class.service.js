@@ -1,77 +1,236 @@
-import { AppError } from "../../utils/AppError.js";
+/**
+ * Class Service Module
+ *
+ * Contains Class business rules.
+ *
+ * Important rules:
+ *
+ * 1. Duplicate class names and levels are not allowed.
+ * 2. Archived classes cannot receive new enrollments.
+ * 3. Classes with historical records are never deleted.
+ * 4. Archive is used instead of deletion.
+ */
 
 import {
+    AppError,
+} from "../../utils/AppError.js";
+
+
+import {
+
     createClass,
+
     findClassById,
-    findClassByName,
+
+    findClassByNameAndLevel,
+
     findClasses,
-    updateClass
+
+    updateClass,
+
+    updateClassStatus,
+
 } from "./class.repository.js";
 
-export async function createClassService(data) {
+
+// Creates a new Class after validating duplicates.
+export async function createClassService(
+    data
+) {
+
     const existing =
-        await findClassByName(data.name);
+        await findClassByNameAndLevel(
+            data.name,
+            data.level
+        );
+
 
     if (existing) {
+
         throw new AppError(
-            "Class already exists.",
+
+            "This class already exists.",
+
             409
+
         );
+
     }
+
 
     return createClass({
-        name: data.name,
-        level: data.level,
-        status: "ACTIVE",
+
+        name:
+            data.name,
+
+        level:
+            data.level,
+
+        status:
+            "ACTIVE",
+
     });
+
 }
 
-export async function getClassesService(status) {
-    return findClasses(status);
+
+// Returns Classes.
+export async function getClassesService(
+    status
+) {
+
+    return findClasses(
+        status
+    );
+
 }
 
-export async function getClassByIdService(id) {
-    const schoolClass =
-        await findClassById(id);
 
-    if (!schoolClass) {
-        throw new AppError(
-            "Class not found.",
-            404
+// Returns one Class.
+export async function getClassByIdService(
+    id
+) {
+
+    const classData =
+        await findClassById(
+            id
         );
+
+
+    if (!classData) {
+
+        throw new AppError(
+
+            "Class not found.",
+
+            404
+
+        );
+
     }
 
-    return schoolClass;
+
+    return classData;
+
 }
 
+
+// Updates Class details.
 export async function updateClassService(
     id,
     data
 ) {
+
     const existing =
-        await findClassById(id);
+        await findClassById(
+            id
+        );
+
 
     if (!existing) {
+
         throw new AppError(
+
             "Class not found.",
+
             404
+
         );
+
     }
+
+
+
+    const name =
+        data.name ??
+        existing.name;
+
+
+    const level =
+        data.level ??
+        existing.level;
+
+
+
+    const duplicate =
+        await findClassByNameAndLevel(
+
+            name,
+
+            level
+
+        );
+
+
 
     if (
-        data.name &&
-        data.name !== existing.name
-    ) {
-        const duplicate =
-            await findClassByName(data.name);
 
-        if (duplicate) {
-            throw new AppError(
-                "Class already exists.",
-                409
-            );
-        }
+        duplicate &&
+        duplicate.id !== id
+
+    ) {
+
+        throw new AppError(
+
+            "Another class already uses this name and level.",
+
+            409
+
+        );
+
     }
 
-    return updateClass(id, data);
+
+
+    return updateClass(
+
+        id,
+
+        {
+
+            name,
+
+            level,
+
+        }
+
+    );
+
+}
+
+
+// Archives or restores a Class.
+export async function updateClassStatusService(
+    id,
+    status
+) {
+
+    const existing =
+        await findClassById(
+            id
+        );
+
+
+    if (!existing) {
+
+        throw new AppError(
+
+            "Class not found.",
+
+            404
+
+        );
+
+    }
+
+
+
+    return updateClassStatus(
+
+        id,
+
+        status
+
+    );
+
 }
