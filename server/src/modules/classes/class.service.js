@@ -264,39 +264,5 @@ function validateClassLevel(
 
 }
 
-/**
- * Ensures the selected class name belongs to the selected educational level.
- *
- * Example:
- *
- * Basic One + Lower Basic ✅
- *
- * Basic One + Upper Basic ❌
- *
- * This prevents incorrect academic classification.
- */
-function validateClassLevel(
-    name,
-    level
-) {
-
-    const allowedClasses =
-        CLASS_LEVEL_MAP[level];
 
 
-    if (
-        !allowedClasses ||
-        !allowedClasses.includes(name)
-    ) {
-
-        throw new AppError(
-
-            `${name} does not belong to ${level}.`,
-
-            400
-
-        );
-
-    }
-
-}

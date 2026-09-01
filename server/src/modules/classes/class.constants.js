@@ -1,24 +1,50 @@
 /**
  * Class Constants Module
  *
- * Contains fixed values used throughout the Class module.
+ * Defines the Nigerian educational structure used by the SIS.
  *
- * Keeping these values in one place prevents inconsistent class
- * naming and level creation across the application.
+ * Important distinction:
+ *
+ * name:
+ *   The actual class name displayed in the school.
+ *   Example: Basic One, SS 1 Science
+ *
+ * level:
+ *   The educational category/group the class belongs to.
+ *   Example: Lower Basic, Upper Basic, SS Science
+ *
+ * Keeping these separate allows accurate:
+ * - subject assignment
+ * - reporting
+ * - promotion workflows
+ * - academic grouping
  */
 
+
 export const CLASS_LEVELS = [
+
     "Creche",
+
     "Nursery",
+
     "Lower Basic",
+
     "Mid Basic",
+
     "Upper Basic",
+
     "SS Science",
+
     "SS Arts",
+
     "SS Commercial",
+
 ];
 
+
+
 export const CLASS_NAMES = [
+
     "Creche",
 
     "Nursery One",
@@ -47,53 +73,77 @@ export const CLASS_NAMES = [
     "SS 1 Commercial",
     "SS 2 Commercial",
     "SS 3 Commercial",
+
 ];
 
-const CLASS_LEVEL_MAP = {
 
-    "Creche": [
-        "Creche"
+
+export const CLASS_LEVEL_MAP = {
+
+    Creche: [
+        "Creche",
     ],
 
-    "Nursery": [
+
+    Nursery: [
+
         "Nursery One",
         "Nursery Two",
-        "Nursery Three"
+        "Nursery Three",
+
     ],
+
 
     "Lower Basic": [
+
         "Basic One",
         "Basic Two",
-        "Basic Three"
+        "Basic Three",
+
     ],
+
 
     "Mid Basic": [
+
         "Basic Four",
-        "Basic Five"
+        "Basic Five",
+
     ],
+
 
     "Upper Basic": [
+
         "Basic Seven",
         "Basic Eight",
-        "Basic Nine"
+        "Basic Nine",
+
     ],
+
 
     "SS Science": [
+
         "SS 1 Science",
         "SS 2 Science",
-        "SS 3 Science"
+        "SS 3 Science",
+
     ],
+
 
     "SS Arts": [
+
         "SS 1 Arts",
         "SS 2 Arts",
-        "SS 3 Arts"
+        "SS 3 Arts",
+
     ],
 
+
     "SS Commercial": [
+
         "SS 1 Commercial",
         "SS 2 Commercial",
-        "SS 3 Commercial"
+        "SS 3 Commercial",
+
     ],
 
 };
