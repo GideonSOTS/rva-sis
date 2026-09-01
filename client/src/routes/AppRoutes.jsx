@@ -31,6 +31,10 @@ import Classes from
 import Subjects from
     "../pages/subjects/Subjects.jsx";
 
+import ClassSubjects from
+"../pages/class-subjects/ClassSubjects.jsx";
+
+
 import Enrollments from
     "../pages/enrollments/Enrollments.jsx";
 
@@ -152,15 +156,28 @@ export default function AppRoutes() {
     }
 />
 
-
             <Route
-                path="/subjects"
-                element={
-                    <ProtectedRoute>
-                        <Subjects />
-                    </ProtectedRoute>
-                }
-            />
+    path="/subjects"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN"
+            ]}
+        >
+            <Subjects />
+        </ProtectedRoute>
+    }
+/>
+
+<Route
+    path="/class-subjects"
+    element={
+        <ProtectedRoute roles={["ADMIN"]}>
+            <ClassSubjects />
+        </ProtectedRoute>
+    }
+/>
+
 
             <Route
                 path="/enrollments"

@@ -48,6 +48,14 @@ export const navigationItems = [
         "ADMIN",
     ],
 },
+
+{
+    label:"Class Subjects",
+    to:"/class-subjects",
+    roles:["ADMIN"],
+},
+
+
 {
     label:
         "Students",
