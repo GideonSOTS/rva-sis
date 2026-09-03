@@ -1,10 +1,16 @@
 /**
  * Enrollment API Module
  *
- * This module communicates with the Enrollment backend.
+ * Handles frontend communication with student Enrollment endpoints.
  *
- * Score entry uses enrollment records rather than raw Student IDs because
- * an enrollment represents a student inside a particular class and term.
+ * An Enrollment connects:
+ * - Student
+ * - Class
+ * - Academic Year
+ * - Term
+ *
+ * Student scores and attendance use Enrollment records because
+ * the Enrollment represents a Student inside a specific academic period.
  */
 
 import {
@@ -16,7 +22,7 @@ import {
 } from "./query.js";
 
 
-// Retrieves enrollment records using optional academic filters.
+// Retrieves Enrollment records using optional academic and status filters.
 export async function getEnrollments(
     filters = {}
 ) {
@@ -24,5 +30,42 @@ export async function getEnrollments(
         `/enrollments${buildQueryString(
             filters
         )}`
+    );
+}
+
+
+// Creates one Student Enrollment.
+export async function createEnrollment(
+    data
+) {
+    return apiRequest(
+        "/enrollments",
+        {
+            method: "POST",
+
+            body:
+                JSON.stringify(
+                    data
+                ),
+        }
+    );
+}
+
+
+// Changes an ACTIVE Enrollment to COMPLETED or WITHDRAWN.
+export async function updateEnrollmentStatus(
+    id,
+    status
+) {
+    return apiRequest(
+        `/enrollments/${id}/status`,
+        {
+            method: "PATCH",
+
+            body:
+                JSON.stringify({
+                    status,
+                }),
+        }
     );
 }
