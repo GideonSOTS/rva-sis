@@ -19,8 +19,10 @@ import {
 } from "react";
 
 import {
+    Link,
     useNavigate,
 } from "react-router-dom";
+
 
 import {
     apiRequest,
@@ -296,6 +298,17 @@ export default function Login() {
                                 ? "Signing in..."
                                 : "Sign in"}
                         </button>
+                        <p className="text-center text-sm text-slate-500">
+    Are you a parent or guardian?{" "}
+
+    <Link
+        to="/signup"
+        className="font-medium text-slate-800 hover:underline"
+    >
+        Create an account
+    </Link>
+</p>
+
                     </form>
                 </section>
 

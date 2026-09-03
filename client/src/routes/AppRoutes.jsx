@@ -7,6 +7,9 @@ import {
 import Login from
     "../pages/auth/Login.jsx";
 
+import ParentSignUp from
+    "../pages/auth/ParentSignUp.jsx";
+
 import Dashboard from
     "../pages/dashboard/Dashboard.jsx";
 
@@ -66,6 +69,14 @@ export default function AppRoutes() {
                 path="/login"
                 element={<Login />}
             />
+
+<Route
+    path="/signup"
+    element={
+        <ParentSignUp />
+    }
+/>
+
 
             <Route
                 path="/dashboard"
