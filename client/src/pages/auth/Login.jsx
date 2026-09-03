@@ -1,3 +1,19 @@
+/**
+ * RVA SIS Login Page
+ *
+ * Authenticates users into the Royal Vision Academy
+ * School Information System.
+ *
+ * The page deliberately keeps the interface lightweight:
+ * - clear school identity
+ * - simple email/password fields
+ * - password visibility control
+ * - clear authentication errors
+ * - obvious loading state
+ *
+ * Authentication behaviour remains unchanged.
+ */
+
 import {
     useState,
 } from "react";
@@ -14,37 +30,75 @@ import {
     useAuth,
 } from "../../hooks/useAuth.js";
 
+
+// Displays and processes the RVA SIS sign-in form.
 export default function Login() {
     const navigate =
         useNavigate();
 
-    const { login } =
-        useAuth();
+    const {
+        login,
+    } = useAuth();
 
-    const [form, setForm] =
-        useState({
-            email: "",
-            password: "",
-        });
+    const [
+        form,
+        setForm,
+    ] = useState({
+        email: "",
+        password: "",
+    });
 
-    const [loading, setLoading] =
-        useState(false);
+    const [
+        showPassword,
+        setShowPassword,
+    ] = useState(false);
 
-    const [error, setError] =
-        useState("");
+    const [
+        loading,
+        setLoading,
+    ] = useState(false);
 
-    function handleChange(event) {
+    const [
+        error,
+        setError,
+    ] = useState("");
+
+
+    // Updates the matching login field as the user types.
+    function handleChange(
+        event
+    ) {
         const {
             name,
             value,
         } = event.target;
 
-        setForm((current) => ({
-            ...current,
-            [name]: value,
-        }));
+        setForm(
+            (current) => ({
+                ...current,
+                [name]:
+                    value,
+            })
+        );
+
+        if (
+            error
+        ) {
+            setError("");
+        }
     }
 
+
+    // Toggles visibility of the password without changing its value.
+    function togglePasswordVisibility() {
+        setShowPassword(
+            (current) =>
+                !current
+        );
+    }
+
+
+    // Authenticates the user and redirects successful logins to Dashboard.
     async function handleSubmit(
         event
     ) {
@@ -58,101 +112,199 @@ export default function Login() {
                 await apiRequest(
                     "/auth/login",
                     {
-                        method: "POST",
-                        body: JSON.stringify(
-                            form
-                        ),
+                        method:
+                            "POST",
+
+                        body:
+                            JSON.stringify(
+                                form
+                            ),
                     }
                 );
 
-            login(response.user);
+            login(
+                response.user
+            );
 
             navigate(
                 "/dashboard",
                 {
-                    replace: true,
+                    replace:
+                        true,
                 }
             );
-        } catch (error) {
+        } catch (
+            loginError
+        ) {
             setError(
-                error.message ||
-                "Unable to sign in."
+                loginError.message ||
+                "Unable to sign in. Please check your details and try again."
             );
         } finally {
-            setLoading(false);
+            setLoading(
+                false
+            );
         }
     }
 
+
     return (
-        <main>
-            <h1>
-                Royal Vision Academy SIS
-            </h1>
+        <main className="flex min-h-screen items-center justify-center bg-slate-200/70 px-4 py-8">
 
-            <h2>
-                Sign In
-            </h2>
+            <div className="w-full max-w-md">
 
-            <form
-                onSubmit={
-                    handleSubmit
-                }
-            >
-                <div>
-                    <label htmlFor="email">
-                        Email
-                    </label>
+                {/* School identity */}
+                <div className="mb-6 text-center">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-800 text-sm font-bold text-white">
+                        RVA
+                    </div>
 
-                    <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        value={
-                            form.email
-                        }
-                        onChange={
-                            handleChange
-                        }
-                        autoComplete="email"
-                        required
-                    />
-                </div>
+                    <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
+                        Royal Vision Academy
+                    </h1>
 
-                <div>
-                    <label htmlFor="password">
-                        Password
-                    </label>
-
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        value={
-                            form.password
-                        }
-                        onChange={
-                            handleChange
-                        }
-                        autoComplete="current-password"
-                        required
-                    />
-                </div>
-
-                {error && (
-                    <p role="alert">
-                        {error}
+                    <p className="mt-1 text-sm text-slate-500">
+                        School Information System
                     </p>
-                )}
+                </div>
 
-                <button
-                    type="submit"
-                    disabled={loading}
-                >
-                    {loading
-                        ? "Signing in..."
-                        : "Sign In"}
-                </button>
-            </form>
+
+                {/* Login card */}
+                <section className="rounded-2xl border border-slate-200 bg-white/90 p-6 shadow-sm sm:p-7">
+
+                    <div className="mb-6">
+                        <h2 className="text-xl font-semibold text-slate-900">
+                            Welcome back
+                        </h2>
+
+                        <p className="mt-1 text-sm leading-5 text-slate-500">
+                            Sign in with your school account to continue.
+                        </p>
+                    </div>
+
+
+                    <form
+                        onSubmit={
+                            handleSubmit
+                        }
+                        className="space-y-5"
+                    >
+
+                        {/* Email */}
+                        <div>
+                            <label
+                                htmlFor="email"
+                                className="mb-1.5 block text-sm font-medium text-slate-700"
+                            >
+                                Email address
+                            </label>
+
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                value={
+                                    form.email
+                                }
+                                onChange={
+                                    handleChange
+                                }
+                                autoComplete="email"
+                                placeholder="you@example.com"
+                                disabled={
+                                    loading
+                                }
+                                required
+                                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:cursor-not-allowed disabled:bg-slate-100"
+                            />
+                        </div>
+
+
+                        {/* Password */}
+                        <div>
+                            <label
+                                htmlFor="password"
+                                className="mb-1.5 block text-sm font-medium text-slate-700"
+                            >
+                                Password
+                            </label>
+
+                            <div className="relative">
+                                <input
+                                    id="password"
+                                    name="password"
+                                    type={
+                                        showPassword
+                                            ? "text"
+                                            : "password"
+                                    }
+                                    value={
+                                        form.password
+                                    }
+                                    onChange={
+                                        handleChange
+                                    }
+                                    autoComplete="current-password"
+                                    placeholder="Enter your password"
+                                    disabled={
+                                        loading
+                                    }
+                                    required
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 pr-16 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:cursor-not-allowed disabled:bg-slate-100"
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={
+                                        togglePasswordVisibility
+                                    }
+                                    disabled={
+                                        loading
+                                    }
+                                    className="absolute inset-y-0 right-0 flex items-center px-4 text-xs font-medium text-slate-500 transition hover:text-slate-800 disabled:cursor-not-allowed"
+                                >
+                                    {showPassword
+                                        ? "Hide"
+                                        : "Show"}
+                                </button>
+                            </div>
+                        </div>
+
+
+                        {/* Authentication error */}
+                        {error && (
+                            <div
+                                role="alert"
+                                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm leading-5 text-red-700"
+                            >
+                                {
+                                    error
+                                }
+                            </div>
+                        )}
+
+
+                        {/* Sign in */}
+                        <button
+                            type="submit"
+                            disabled={
+                                loading
+                            }
+                            className="flex w-full items-center justify-center rounded-xl bg-slate-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {loading
+                                ? "Signing in..."
+                                : "Sign in"}
+                        </button>
+                    </form>
+                </section>
+
+
+                {/* Simple footer */}
+                <p className="mt-5 text-center text-xs text-slate-500">
+                    Secure access to Royal Vision Academy SIS
+                </p>
+            </div>
         </main>
     );
 }
