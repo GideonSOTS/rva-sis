@@ -1,14 +1,13 @@
 /**
  * Assessment API Module
  *
- * This module provides frontend functions for communicating with
- * the backend Assessment API.
+ * Handles frontend communication with the Assessment API.
  *
- * Score entry uses assessments to determine:
- * - class
- * - subject
- * - term
- * - maximum obtainable score
+ * Supports:
+ * - fetching assessments
+ * - creating assessments
+ * - editing assessments
+ * - archiving assessments
  */
 
 import {
@@ -20,7 +19,7 @@ import {
 } from "./query.js";
 
 
-// Retrieves assessments using optional filters such as class, term, or status.
+// Retrieves assessments using optional academic filters.
 export async function getAssessments(
     filters = {}
 ) {
@@ -28,5 +27,55 @@ export async function getAssessments(
         `/assessments${buildQueryString(
             filters
         )}`
+    );
+}
+
+
+// Creates a new assessment.
+export async function createAssessment(
+    data
+) {
+    return apiRequest(
+        "/assessments",
+        {
+            method: "POST",
+
+            body:
+                JSON.stringify(
+                    data
+                ),
+        }
+    );
+}
+
+
+// Updates editable assessment information.
+export async function updateAssessment(
+    id,
+    data
+) {
+    return apiRequest(
+        `/assessments/${id}`,
+        {
+            method: "PATCH",
+
+            body:
+                JSON.stringify(
+                    data
+                ),
+        }
+    );
+}
+
+
+// Archives an assessment without deleting its historical records.
+export async function archiveAssessment(
+    id
+) {
+    return apiRequest(
+        `/assessments/${id}`,
+        {
+            method: "DELETE",
+        }
     );
 }

@@ -203,13 +203,26 @@ export default function AppRoutes() {
             />
 
             <Route
-                path="/assessments"
-                element={
-                    <ProtectedRoute>
-                        <Assessments />
-                    </ProtectedRoute>
-                }
-            />
+
+    path="/assessments"
+
+    element={
+
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+                "TEACHER"
+            ]}
+        >
+
+            <Assessments />
+
+        </ProtectedRoute>
+
+    }
+
+/>
+
 <Route
     path="/scores"
     element={
