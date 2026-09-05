@@ -70,6 +70,9 @@ import ResultDetails from
 import ProtectedRoute from
     "./ProtectedRoute.jsx";
 
+import Users from
+    "../pages/users/Users.jsx";
+
 
 // Defines the complete RVA SIS route structure.
 export default function AppRoutes() {
@@ -90,6 +93,7 @@ export default function AppRoutes() {
                     <ParentSignUp />
                 }
             />
+
 
 
             {/* Admin / Teacher Dashboard */}
@@ -169,6 +173,8 @@ export default function AppRoutes() {
 
 
             {/* School Setup */}
+
+            
             <Route
                 path="/academic-years"
                 element={
@@ -248,7 +254,7 @@ export default function AppRoutes() {
                     </ProtectedRoute>
                 }
             />
-
+                
 
             {/* Daily Academic Work */}
             <Route
@@ -333,6 +339,20 @@ export default function AppRoutes() {
                 }
             />
 
+            <Route
+    path="/users"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+            ]}
+        >
+            <Users />
+        </ProtectedRoute>
+    }
+/>
+
+
 
             {/* Unknown routes */}
             <Route
@@ -346,5 +366,7 @@ export default function AppRoutes() {
             />
 
         </Routes>
+
+        
     );
 }

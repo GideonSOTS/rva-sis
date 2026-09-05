@@ -237,6 +237,19 @@ function getNavigationGroups(
                         "ADMIN",
                     ],
                 },
+
+                {
+    label:
+        "System Users",
+
+    to:
+        "/users",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+
             ],
         },
     ];
