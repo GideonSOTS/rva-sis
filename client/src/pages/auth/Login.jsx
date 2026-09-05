@@ -100,54 +100,68 @@ export default function Login() {
     }
 
 
-    // Authenticates the user and redirects successful logins to Dashboard.
-    async function handleSubmit(
-        event
-    ) {
-        event.preventDefault();
+   // Authenticates the user and sends them to their role-specific home page.
+async function handleSubmit(
+    event
+) {
+    event.preventDefault();
 
-        setError("");
-        setLoading(true);
+    setError("");
+    setLoading(true);
 
-        try {
-            const response =
-                await apiRequest(
-                    "/auth/login",
-                    {
-                        method:
-                            "POST",
-
-                        body:
-                            JSON.stringify(
-                                form
-                            ),
-                    }
-                );
-
-            login(
-                response.user
-            );
-
-            navigate(
-                "/dashboard",
+    try {
+        const response =
+            await apiRequest(
+                "/auth/login",
                 {
-                    replace:
-                        true,
+                    method:
+                        "POST",
+
+                    body:
+                        JSON.stringify(
+                            form
+                        ),
                 }
             );
-        } catch (
-            loginError
-        ) {
-            setError(
-                loginError.message ||
-                "Unable to sign in. Please check your details and try again."
-            );
-        } finally {
-            setLoading(
-                false
-            );
-        }
+
+
+        const authenticatedUser =
+            response.user;
+
+
+        login(
+            authenticatedUser
+        );
+
+
+        const destination =
+            authenticatedUser.role ===
+            "PARENT"
+                ? "/parent-portal"
+                : "/dashboard";
+
+
+        navigate(
+            destination,
+            {
+                replace:
+                    true,
+            }
+        );
+    } catch (
+        loginError
+    ) {
+        setError(
+            loginError.message ||
+            "Unable to sign in. Please check your details and try again."
+        );
+    } finally {
+        setLoading(
+            false
+        );
     }
+}
+
 
 
     return (

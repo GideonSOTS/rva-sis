@@ -1,3 +1,12 @@
+/**
+ * Application Routes
+ *
+ * Defines all public and protected routes for RVA SIS.
+ *
+ * Administrative and teaching users use the main Dashboard.
+ * Parent users use the dedicated Parent Portal.
+ */
+
 import {
     Navigate,
     Route,
@@ -13,14 +22,17 @@ import ParentSignUp from
 import Dashboard from
     "../pages/dashboard/Dashboard.jsx";
 
-import StudentDetails from
-    "../pages/students/StudentDetails.jsx";
-
 import Students from
     "../pages/students/Students.jsx";
 
+import StudentDetails from
+    "../pages/students/StudentDetails.jsx";
+
 import Parents from
     "../pages/parents/Parents.jsx";
+
+import ParentPortal from
+    "../pages/parents/ParentPortal.jsx";
 
 import AcademicYears from
     "../pages/academicYears/AcademicYears.jsx";
@@ -35,8 +47,7 @@ import Subjects from
     "../pages/subjects/Subjects.jsx";
 
 import ClassSubjects from
-"../pages/class-subjects/ClassSubjects.jsx";
-
+    "../pages/class-subjects/ClassSubjects.jsx";
 
 import Enrollments from
     "../pages/enrollments/Enrollments.jsx";
@@ -47,9 +58,6 @@ import Attendance from
 import Assessments from
     "../pages/assessments/Assessments.jsx";
 
-import ProtectedRoute from
-    "./ProtectedRoute.jsx";
-
 import Scores from
     "../pages/scores/Scores.jsx";
 
@@ -59,30 +67,73 @@ import Results from
 import ResultDetails from
     "../pages/results/ResultDetails.jsx";
 
+import ProtectedRoute from
+    "./ProtectedRoute.jsx";
 
 
-
+// Defines the complete RVA SIS route structure.
 export default function AppRoutes() {
     return (
         <Routes>
+
+            {/* Public authentication */}
             <Route
                 path="/login"
-                element={<Login />}
+                element={
+                    <Login />
+                }
             />
 
-<Route
-    path="/signup"
-    element={
-        <ParentSignUp />
-    }
-/>
+            <Route
+                path="/signup"
+                element={
+                    <ParentSignUp />
+                }
+            />
 
 
+            {/* Admin / Teacher Dashboard */}
             <Route
                 path="/dashboard"
                 element={
-                    <ProtectedRoute>
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
                         <Dashboard />
+                    </ProtectedRoute>
+                }
+            />
+
+
+            {/* Parent Portal */}
+            <Route
+                path="/parent-portal"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "PARENT",
+                        ]}
+                    >
+                        <ParentPortal />
+                    </ProtectedRoute>
+                }
+            />
+
+
+            {/* Students */}
+            <Route
+                path="/students"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
+                        <Students />
                     </ProtectedRoute>
                 }
             />
@@ -91,163 +142,187 @@ export default function AppRoutes() {
                 path="/students/:id"
                 element={
                     <ProtectedRoute
-    roles={[
-        "ADMIN",
-        "TEACHER",
-    ]}
->
-    <StudentDetails />
-</ProtectedRoute>
-
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
+                        <StudentDetails />
+                    </ProtectedRoute>
                 }
             />
 
-            <Route
-                path="/students"
-                element={
-                    <ProtectedRoute
-    roles={[
-        "ADMIN",
-        "TEACHER",
-    ]}
->
-    <Students />
-</ProtectedRoute>
 
-                }
-            />
-
+            {/* Parents Administration */}
             <Route
                 path="/parents"
                 element={
                     <ProtectedRoute
-    roles={[
-        "ADMIN",
-    ]}
->
-    <Parents />
-</ProtectedRoute>
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
+                        <Parents />
+                    </ProtectedRoute>
+                }
+            />
 
+
+            {/* School Setup */}
+            <Route
+                path="/academic-years"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
+                        <AcademicYears />
+                    </ProtectedRoute>
                 }
             />
 
             <Route
-    path="/academic-years"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-            ]}
-        >
-            <AcademicYears />
-        </ProtectedRoute>
-    }
-/>
-
-
-            <Route
                 path="/terms"
                 element={
-                    <ProtectedRoute>
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
                         <Terms />
                     </ProtectedRoute>
                 }
             />
 
             <Route
-    path="/classes"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN"
-            ]}
-        >
-            <Classes />
-        </ProtectedRoute>
-    }
-/>
-
-            <Route
-    path="/subjects"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN"
-            ]}
-        >
-            <Subjects />
-        </ProtectedRoute>
-    }
-/>
-
-<Route
-    path="/class-subjects"
-    element={
-        <ProtectedRoute roles={["ADMIN"]}>
-            <ClassSubjects />
-        </ProtectedRoute>
-    }
-/>
-
-
-            <Route
-                path="/enrollments"
+                path="/classes"
                 element={
                     <ProtectedRoute
-    roles={[
-        "ADMIN",
-    ]}
->
-    <Enrollments />
-</ProtectedRoute>
-
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
+                        <Classes />
+                    </ProtectedRoute>
                 }
             />
 
             <Route
+                path="/subjects"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
+                        <Subjects />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/class-subjects"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
+                        <ClassSubjects />
+                    </ProtectedRoute>
+                }
+            />
+
+
+            {/* Enrollment */}
+            <Route
+                path="/enrollments"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                        ]}
+                    >
+                        <Enrollments />
+                    </ProtectedRoute>
+                }
+            />
+
+
+            {/* Daily Academic Work */}
+            <Route
                 path="/attendance"
                 element={
-                    <ProtectedRoute>
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
                         <Attendance />
                     </ProtectedRoute>
                 }
             />
 
             <Route
+                path="/assessments"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
+                        <Assessments />
+                    </ProtectedRoute>
+                }
+            />
 
-    path="/assessments"
+            <Route
+                path="/scores"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
+                        <Scores />
+                    </ProtectedRoute>
+                }
+            />
 
-    element={
+            <Route
+                path="/results"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
+                        <Results />
+                    </ProtectedRoute>
+                }
+            />
 
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-                "TEACHER"
-            ]}
-        >
+            <Route
+                path="/results/:id"
+                element={
+                    <ProtectedRoute
+                        roles={[
+                            "ADMIN",
+                            "TEACHER",
+                        ]}
+                    >
+                        <ResultDetails />
+                    </ProtectedRoute>
+                }
+            />
 
-            <Assessments />
 
-        </ProtectedRoute>
-
-    }
-
-/>
-
-<Route
-    path="/scores"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-                "TEACHER",
-            ]}
-        >
-            <Scores />
-        </ProtectedRoute>
-    }
-/>
-
+            {/* Application entry */}
             <Route
                 path="/"
                 element={
@@ -258,49 +333,8 @@ export default function AppRoutes() {
                 }
             />
 
-<Route
-    path="/results/:id"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-                "TEACHER",
-            ]}
-        >
-            <ResultDetails />
-        </ProtectedRoute>
-    }
-/>
 
-
-<Route
-    path="/results"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-                "TEACHER",
-            ]}
-        >
-            <Results />
-        </ProtectedRoute>
-    }
-/>
-
-<Route
-    path="/terms"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-            ]}
-        >
-            <Terms />
-        </ProtectedRoute>
-    }
-/>
-
-
+            {/* Unknown routes */}
             <Route
                 path="*"
                 element={
@@ -310,8 +344,7 @@ export default function AppRoutes() {
                     />
                 }
             />
+
         </Routes>
-
-);
+    );
 }
-

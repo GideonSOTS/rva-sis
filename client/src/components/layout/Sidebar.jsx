@@ -1,15 +1,10 @@
 /**
  * Application Sidebar
  *
- * Provides the primary role-aware navigation for RVA SIS.
+ * Provides role-aware navigation for RVA SIS.
  *
- * Navigation is intentionally grouped into:
- * - Home
- * - Daily Work
- * - School Setup
- *
- * This makes the system easier to understand than exposing every
- * module as one long flat list.
+ * Admin and Teacher users receive school-operation navigation.
+ * Parent users receive only Parent Portal navigation.
  */
 
 import {
@@ -21,7 +16,7 @@ import {
 } from "../../hooks/useAuth.js";
 
 
-// Returns a lightweight class string for each navigation item.
+// Returns the visual style for a navigation item.
 function getNavClass({
     isActive,
 }) {
@@ -30,16 +25,37 @@ function getNavClass({
         isActive
             ? "bg-slate-800 font-medium text-white"
             : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-    ].join(
-        " "
-    );
+    ].join(" ");
 }
 
 
-// Returns navigation groups appropriate for the signed-in role.
+// Returns navigation groups for the current role.
 function getNavigationGroups(
     role
 ) {
+    if (
+        role ===
+        "PARENT"
+    ) {
+        return [
+            {
+                label:
+                    "Parent Portal",
+
+                items: [
+                    {
+                        label:
+                            "My Profile & Children",
+
+                        to:
+                            "/parent-portal",
+                    },
+                ],
+            },
+        ];
+    }
+
+
     const groups = [
         {
             label:
@@ -56,7 +72,6 @@ function getNavigationGroups(
                     roles: [
                         "ADMIN",
                         "TEACHER",
-                        "PARENT",
                     ],
                 },
             ],
@@ -249,7 +264,7 @@ function getNavigationGroups(
 }
 
 
-// Displays the desktop RVA SIS navigation.
+// Displays navigation available to the authenticated role.
 export default function Sidebar() {
     const {
         user,
@@ -266,6 +281,7 @@ export default function Sidebar() {
 
             <div className="border-b border-slate-100 px-5 py-5">
                 <div className="flex items-center gap-3">
+
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-sm font-bold text-white">
                         RVA
                     </div>
@@ -279,12 +295,14 @@ export default function Sidebar() {
                             School Information System
                         </p>
                     </div>
+
                 </div>
             </div>
 
 
             <nav className="flex-1 overflow-y-auto px-3 py-4">
                 <div className="space-y-6">
+
                     {navigationGroups.map(
                         (
                             group
@@ -326,6 +344,7 @@ export default function Sidebar() {
                             </section>
                         )
                     )}
+
                 </div>
             </nav>
 
@@ -341,6 +360,7 @@ export default function Sidebar() {
                     }
                 </p>
             </div>
+
         </aside>
     );
 }

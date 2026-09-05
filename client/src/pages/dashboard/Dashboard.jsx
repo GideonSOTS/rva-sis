@@ -58,6 +58,7 @@ import {
 } from "../../api/assessments.api.js";
 
 
+
 // Returns the most useful display name available for the signed-in user.
 function getDisplayName(
     user
