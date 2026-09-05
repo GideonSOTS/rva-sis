@@ -1,25 +1,26 @@
 /**
  * System User Service
  *
- * Implements business rules for administrator-managed
- * system accounts.
+ * Implements administrator-level user-account business rules.
  *
- * All passwords are hashed before persistence and Parent
- * accounts automatically receive a ParentProfile.
+ * Password creation is isolated from normal profile editing.
+ * Parent contact information is synchronized between User and ParentProfile.
  */
 
-import bcrypt from
-    "bcrypt";
+import bcrypt from "bcrypt";
 
 import {
     createParentUser,
     createUser,
     findUserByEmail,
+    findUserById,
     findUsers,
+    updateParentUser,
+    updateRegularUser,
 } from "./user.repository.js";
 
 
-// Returns system users matching administrator filters.
+// Returns all system users matching the supplied filters.
 export async function getUsersService(
     filters
 ) {
@@ -28,13 +29,37 @@ export async function getUsersService(
             filters
         );
 
+
     return {
         users,
     };
 }
 
 
-// Creates a new system account.
+// Returns one system user.
+export async function getUserService(
+    id
+) {
+    const user =
+        await findUserById(
+            id
+        );
+
+
+    if (!user) {
+        throw new Error(
+            "USER_NOT_FOUND"
+        );
+    }
+
+
+    return {
+        user,
+    };
+}
+
+
+// Creates a new Admin, Teacher, or Parent account.
 export async function createUserService(
     data
 ) {
@@ -50,9 +75,7 @@ export async function createUserService(
         );
 
 
-    if (
-        existingUser
-    ) {
+    if (existingUser) {
         throw new Error(
             "EMAIL_EXISTS"
         );
@@ -66,6 +89,11 @@ export async function createUserService(
         );
 
 
+    const phone =
+        data.phone?.trim() ||
+        null;
+
+
     if (
         data.role ===
         "PARENT"
@@ -76,13 +104,13 @@ export async function createUserService(
 
             email,
 
+            phone,
+
             passwordHash,
 
-            phone:
-                data.phone?.trim(),
-
             address:
-                data.address?.trim(),
+                data.address?.trim() ||
+                null,
         });
     }
 
@@ -93,9 +121,91 @@ export async function createUserService(
 
         email,
 
+        phone,
+
         passwordHash,
 
         role:
             data.role,
     });
+}
+
+
+// Updates normal user account information.
+export async function updateUserService(
+    id,
+    data
+) {
+    const currentUser =
+        await findUserById(
+            id
+        );
+
+
+    if (!currentUser) {
+        throw new Error(
+            "USER_NOT_FOUND"
+        );
+    }
+
+
+    const email =
+        data.email
+            .trim()
+            .toLowerCase();
+
+
+    const emailOwner =
+        await findUserByEmail(
+            email
+        );
+
+
+    if (
+        emailOwner &&
+        emailOwner.id !==
+            id
+    ) {
+        throw new Error(
+            "EMAIL_EXISTS"
+        );
+    }
+
+
+    const normalizedData = {
+        name:
+            data.name.trim(),
+
+        email,
+
+        phone:
+            data.phone?.trim() ||
+            null,
+
+        role:
+            data.role,
+    };
+
+
+    if (
+        data.role ===
+        "PARENT"
+    ) {
+        return updateParentUser(
+            id,
+            {
+                ...normalizedData,
+
+                address:
+                    data.address?.trim() ||
+                    null,
+            }
+        );
+    }
+
+
+    return updateRegularUser(
+        id,
+        normalizedData
+    );
 }

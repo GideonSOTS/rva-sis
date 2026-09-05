@@ -1,7 +1,9 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// This is your Prisma schema file.
+// RVA SIS database structure.
+//
+// User.phone stores the primary phone number for every system account.
+// ParentProfile retains parent-specific profile information such as address.
+// StudentParent stores the relationship between a parent and a particular child.
 
 generator client {
   provider = "prisma-client-js"
@@ -47,15 +49,18 @@ enum ResultStatus {
 }
 
 model User {
-  id           Int    @id @default(autoincrement())
-  email        String @unique
+  id           Int     @id @default(autoincrement())
+  email        String  @unique
   passwordHash String
   name         String
+  phone        String?
   role         Role
 
   studentParents StudentParent[]
 
   parentProfile ParentProfile?
+
+  teacherClassAssignments TeacherClassAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -123,6 +128,8 @@ model AcademicYear {
 
   enrollments Enrollment[]
 
+  teacherClassAssignments TeacherClassAssignment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -142,6 +149,8 @@ model Term {
 
   assessments Assessment[]
 
+  teacherClassAssignments TeacherClassAssignment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -159,6 +168,8 @@ model Class {
   enrollments Enrollment[]
 
   assessments Assessment[]
+
+  teacherClassAssignments TeacherClassAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -357,4 +368,25 @@ model ResultSubject {
   updatedAt DateTime @updatedAt
 
   @@unique([resultId, subjectId])
+}
+
+model TeacherClassAssignment {
+  id Int @id @default(autoincrement())
+
+  teacherId      Int
+  classId        Int
+  academicYearId Int
+  termId         Int
+
+  teacher      User         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  class        Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  term         Term         @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teacherId, classId, academicYearId, termId])
+  @@index([teacherId, academicYearId, termId])
+  @@index([classId, academicYearId, termId])
 }

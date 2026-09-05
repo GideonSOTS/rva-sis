@@ -1,18 +1,18 @@
-
- /* System User Routes
+/**
+ * System User Routes
  *
- * Exposes administrator-only account management endpoints.
+ * Exposes administrator-only endpoints for system-account management.
  *
- * System user listing and creation are intentionally unavailable
- * to Teacher and Parent accounts.
+ * Teachers and Parents cannot list, create, inspect, or edit system users.
  */
 
-import express from
-    "express";
+import express from "express";
 
 import {
     createUserAccount,
+    getUser,
     getUsers,
+    updateUserAccount,
 } from "./user.controller.js";
 
 import {
@@ -38,6 +38,16 @@ router.get(
 );
 
 
+router.get(
+    "/:id",
+    authenticate,
+    authorize(
+        "ADMIN"
+    ),
+    getUser
+);
+
+
 router.post(
     "/",
     authenticate,
@@ -45,6 +55,16 @@ router.post(
         "ADMIN"
     ),
     createUserAccount
+);
+
+
+router.patch(
+    "/:id",
+    authenticate,
+    authorize(
+        "ADMIN"
+    ),
+    updateUserAccount
 );
 
 

@@ -1,16 +1,13 @@
 /**
  * System User Validation
  *
- * Defines validation rules for administrator-managed
- * system accounts.
+ * Defines validation rules for administrator-managed RVA SIS accounts.
  *
- * Parent-specific contact fields are optional because
- * they are stored in ParentProfile rather than User.
+ * Creation supports Admin, Teacher, and Parent accounts.
+ * Editing handles normal account information without changing passwords.
  */
 
-import {
-    z,
-} from "zod";
+import { z } from "zod";
 
 
 export const createUserSchema =
@@ -30,6 +27,11 @@ export const createUserSchema =
                     "Please provide a valid email address."
                 ),
 
+        phone:
+            z.string()
+                .trim()
+                .optional(),
+
         password:
             z.string()
                 .min(
@@ -44,10 +46,41 @@ export const createUserSchema =
                 "PARENT",
             ]),
 
+        address:
+            z.string()
+                .trim()
+                .optional(),
+    });
+
+
+export const updateUserSchema =
+    z.object({
+        name:
+            z.string()
+                .trim()
+                .min(
+                    2,
+                    "Name must contain at least 2 characters."
+                ),
+
+        email:
+            z.string()
+                .trim()
+                .email(
+                    "Please provide a valid email address."
+                ),
+
         phone:
             z.string()
                 .trim()
                 .optional(),
+
+        role:
+            z.enum([
+                "ADMIN",
+                "TEACHER",
+                "PARENT",
+            ]),
 
         address:
             z.string()
@@ -70,4 +103,14 @@ export const listUsersSchema =
                 "PARENT",
             ])
                 .optional(),
+    });
+
+
+export const userIdSchema =
+    z.object({
+        id:
+            z.coerce
+                .number()
+                .int()
+                .positive(),
     });

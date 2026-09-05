@@ -1,18 +1,22 @@
 /**
  * System User Controller
  *
- * Handles administrator requests for listing and creating
- * system user accounts.
+ * Handles administrator requests for viewing, creating,
+ * and editing RVA SIS system accounts.
  */
 
 import {
     createUserService,
+    getUserService,
     getUsersService,
+    updateUserService,
 } from "./user.service.js";
 
 import {
     createUserSchema,
     listUsersSchema,
+    updateUserSchema,
+    userIdSchema,
 } from "./user.validation.js";
 
 
@@ -22,15 +26,12 @@ export async function getUsers(
     res
 ) {
     const validationResult =
-        listUsersSchema
-            .safeParse(
-                req.query
-            );
+        listUsersSchema.safeParse(
+            req.query
+        );
 
 
-    if (
-        !validationResult.success
-    ) {
+    if (!validationResult.success) {
         return res
             .status(400)
             .json({
@@ -38,9 +39,7 @@ export async function getUsers(
                     "Validation failed.",
 
                 errors:
-                    validationResult
-                        .error
-                        .flatten(),
+                    validationResult.error.flatten(),
             });
     }
 
@@ -57,9 +56,7 @@ export async function getUsers(
             .json(
                 result
             );
-    } catch (
-        error
-    ) {
+    } catch (error) {
         console.error(
             error
         );
@@ -75,21 +72,80 @@ export async function getUsers(
 }
 
 
-// Creates a new Admin, Teacher, or Parent account.
+// Returns one system user.
+export async function getUser(
+    req,
+    res
+) {
+    const parameterValidation =
+        userIdSchema.safeParse(
+            req.params
+        );
+
+
+    if (!parameterValidation.success) {
+        return res
+            .status(400)
+            .json({
+                message:
+                    "Invalid user ID.",
+            });
+    }
+
+
+    try {
+        const result =
+            await getUserService(
+                parameterValidation.data.id
+            );
+
+
+        return res
+            .status(200)
+            .json(
+                result
+            );
+    } catch (error) {
+        if (
+            error.message ===
+            "USER_NOT_FOUND"
+        ) {
+            return res
+                .status(404)
+                .json({
+                    message:
+                        "User not found.",
+                });
+        }
+
+
+        console.error(
+            error
+        );
+
+
+        return res
+            .status(500)
+            .json({
+                message:
+                    "Unable to load user.",
+            });
+    }
+}
+
+
+// Creates a new system user account.
 export async function createUserAccount(
     req,
     res
 ) {
     const validationResult =
-        createUserSchema
-            .safeParse(
-                req.body
-            );
+        createUserSchema.safeParse(
+            req.body
+        );
 
 
-    if (
-        !validationResult.success
-    ) {
+    if (!validationResult.success) {
         return res
             .status(400)
             .json({
@@ -97,9 +153,7 @@ export async function createUserAccount(
                     "Validation failed.",
 
                 errors:
-                    validationResult
-                        .error
-                        .flatten(),
+                    validationResult.error.flatten(),
             });
     }
 
@@ -119,9 +173,7 @@ export async function createUserAccount(
 
                 user,
             });
-    } catch (
-        error
-    ) {
+    } catch (error) {
         if (
             error.message ===
             "EMAIL_EXISTS"
@@ -145,6 +197,104 @@ export async function createUserAccount(
             .json({
                 message:
                     "Unable to create user account.",
+            });
+    }
+}
+
+
+// Updates the selected system user's normal account information.
+export async function updateUserAccount(
+    req,
+    res
+) {
+    const parameterValidation =
+        userIdSchema.safeParse(
+            req.params
+        );
+
+
+    if (!parameterValidation.success) {
+        return res
+            .status(400)
+            .json({
+                message:
+                    "Invalid user ID.",
+            });
+    }
+
+
+    const bodyValidation =
+        updateUserSchema.safeParse(
+            req.body
+        );
+
+
+    if (!bodyValidation.success) {
+        return res
+            .status(400)
+            .json({
+                message:
+                    "Validation failed.",
+
+                errors:
+                    bodyValidation.error.flatten(),
+            });
+    }
+
+
+    try {
+        const user =
+            await updateUserService(
+                parameterValidation.data.id,
+                bodyValidation.data
+            );
+
+
+        return res
+            .status(200)
+            .json({
+                message:
+                    "User information updated successfully.",
+
+                user,
+            });
+    } catch (error) {
+        if (
+            error.message ===
+            "USER_NOT_FOUND"
+        ) {
+            return res
+                .status(404)
+                .json({
+                    message:
+                        "User not found.",
+                });
+        }
+
+
+        if (
+            error.message ===
+            "EMAIL_EXISTS"
+        ) {
+            return res
+                .status(409)
+                .json({
+                    message:
+                        "A user with this email already exists.",
+                });
+        }
+
+
+        console.error(
+            error
+        );
+
+
+        return res
+            .status(500)
+            .json({
+                message:
+                    "Unable to update user information.",
             });
     }
 }

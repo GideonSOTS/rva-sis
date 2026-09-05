@@ -34,7 +34,7 @@ import {
     userRoutes,
 } from "./modules/users/index.js";
 
-
+ import { teacherAssignmentRoutes } from "./modules/teacher-assignments/index.js";
 
 const app = express(); // Create an instance of the Express application
 
@@ -51,6 +51,8 @@ app.use(
     "/api/users",
     userRoutes
 );
+
+app.use("/api/teacher-assignments", teacherAssignmentRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/parents", parentRoutes);
 app.use("/api/academic-years", academicYearRoutes );
