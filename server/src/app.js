@@ -30,6 +30,11 @@ import {
     resultRoutes,
 } from "./modules/results/index.js";
 
+import {
+    userRoutes,
+} from "./modules/users/index.js";
+
+
 
 const app = express(); // Create an instance of the Express application
 
@@ -42,6 +47,10 @@ app.use(cookieParser());
 // Health check route
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use(
+    "/api/users",
+    userRoutes
+);
 app.use("/api/students", studentRoutes);
 app.use("/api/parents", parentRoutes);
 app.use("/api/academic-years", academicYearRoutes );
