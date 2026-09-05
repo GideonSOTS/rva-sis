@@ -73,6 +73,8 @@ import ProtectedRoute from
 import Users from
     "../pages/users/Users.jsx";
 
+import TeacherAssignments from
+    "../pages/teacher-assignments/TeacherAssignments.jsx";
 
 // Defines the complete RVA SIS route structure.
 export default function AppRoutes() {
@@ -352,7 +354,18 @@ export default function AppRoutes() {
     }
 />
 
-
+ <Route
+    path="/teacher-assignments"
+    element={
+        <ProtectedRoute
+            roles={[
+                "ADMIN",
+            ]}
+        >
+            <TeacherAssignments />
+        </ProtectedRoute>
+    }
+/>
 
             {/* Unknown routes */}
             <Route

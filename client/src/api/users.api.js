@@ -1,8 +1,8 @@
 /**
  * System Users API
  *
- * Provides administrator access to user-management
- * backend endpoints.
+ * Provides administrator access to viewing,
+ * creating, and editing RVA SIS user accounts.
  */
 
 import {
@@ -10,47 +10,25 @@ import {
 } from "./client.js";
 
 
-// Returns system users using optional filters.
-export async function getUsers(
-    filters = {}
-) {
-    const params =
-        new URLSearchParams();
-
-
-    if (
-        filters.search
-    ) {
-        params.set(
-            "search",
-            filters.search
-        );
-    }
-
-
-    if (
-        filters.role
-    ) {
-        params.set(
-            "role",
-            filters.role
-        );
-    }
-
-
-    const query =
-        params.toString();
-
-
+// Returns all system users.
+export async function getUsers() {
     return apiRequest(
-        query
-            ? `/users?${query}`
-            : "/users"
+        "/users"
     );
 }
 
 
-// Creates a new system user account.
+// Returns one system user.
+export async function getUser(
+    userId
+) {
+    return apiRequest(
+        `/users/${userId}`
+    );
+}
+
+
+// Creates a new system account.
 export async function createUser(
     userData
 ) {
@@ -59,6 +37,26 @@ export async function createUser(
         {
             method:
                 "POST",
+
+            body:
+                JSON.stringify(
+                    userData
+                ),
+        }
+    );
+}
+
+
+// Updates normal account information for an existing user.
+export async function updateUser(
+    userId,
+    userData
+) {
+    return apiRequest(
+        `/users/${userId}`,
+        {
+            method:
+                "PATCH",
 
             body:
                 JSON.stringify(

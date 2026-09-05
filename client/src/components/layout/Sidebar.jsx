@@ -214,6 +214,18 @@ function getNavigationGroups(
                     ],
                 },
 
+{
+    label:
+        "Teacher Assignments",
+
+    to:
+        "/teacher-assignments",
+
+    roles: [
+        "ADMIN",
+    ],
+},
+
                 {
                     label:
                         "Class Subjects",

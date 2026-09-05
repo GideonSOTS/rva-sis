@@ -1,31 +1,39 @@
 /**
  * User Summary
  *
- * Displays administrator-level statistics for system accounts.
+ * Displays system-account statistics for administrators.
  */
 
 
-// Displays counts for each RVA SIS user role.
+// Displays counts for each RVA SIS system role.
 export default function UserSummary({
     users,
 }) {
-    const admins =
+    const administrators =
         users.filter(
-            (user) =>
+            (
+                user
+            ) =>
                 user.role ===
                 "ADMIN"
         ).length;
 
+
     const teachers =
         users.filter(
-            (user) =>
+            (
+                user
+            ) =>
                 user.role ===
                 "TEACHER"
         ).length;
 
+
     const parents =
         users.filter(
-            (user) =>
+            (
+                user
+            ) =>
                 user.role ===
                 "PARENT"
         ).length;
@@ -45,7 +53,7 @@ export default function UserSummary({
                 "Administrators",
 
             value:
-                admins,
+                administrators,
         },
 
         {

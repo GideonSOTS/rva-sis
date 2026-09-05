@@ -1,8 +1,14 @@
 /**
  * System Users Page
  *
- * Gives administrators a central place to view and
- * create RVA SIS user accounts.
+ * Gives administrators a central account-management workspace.
+ *
+ * Administrators can:
+ * - View all system users
+ * - Search users
+ * - Filter users by role
+ * - Create accounts
+ * - Edit account information
  */
 
 import {
@@ -26,10 +32,11 @@ import UserTable from
 import {
     createUser,
     getUsers,
+    updateUser,
 } from "../../api/users.api.js";
 
 
-// Displays the administrator System Users page.
+// Displays the administrator System Users workspace.
 export default function Users() {
     const [
         users,
@@ -47,6 +54,11 @@ export default function Users() {
     ] = useState("");
 
     const [
+        success,
+        setSuccess,
+    ] = useState("");
+
+    const [
         search,
         setSearch,
     ] = useState("");
@@ -57,9 +69,14 @@ export default function Users() {
     ] = useState("");
 
     const [
-        showForm,
-        setShowForm,
-    ] = useState(false);
+        formMode,
+        setFormMode,
+    ] = useState(null);
+
+    const [
+        selectedUser,
+        setSelectedUser,
+    ] = useState(null);
 
     const [
         submitting,
@@ -80,6 +97,12 @@ export default function Users() {
                     (
                         user
                     ) => {
+                        const searchablePhone =
+                            user.phone ||
+                            user.parentProfile?.phone ||
+                            "";
+
+
                         const matchesSearch =
                             !query ||
                             user.name
@@ -88,6 +111,11 @@ export default function Users() {
                                     query
                                 ) ||
                             user.email
+                                .toLowerCase()
+                                .includes(
+                                    query
+                                ) ||
+                            searchablePhone
                                 .toLowerCase()
                                 .includes(
                                     query
@@ -115,21 +143,32 @@ export default function Users() {
         );
 
 
+    // Loads the current system-user directory from the API.
+    async function loadUsers() {
+        const response =
+            await getUsers();
+
+
+        setUsers(
+            response.users ??
+            []
+        );
+    }
+
+
     useEffect(() => {
         let cancelled =
             false;
 
 
-        // Loads all system accounts when the page opens.
-        async function loadUsers() {
+        // Performs the initial account-directory load.
+        async function initializeUsers() {
             try {
                 const response =
                     await getUsers();
 
 
-                if (
-                    cancelled
-                ) {
+                if (cancelled) {
                     return;
                 }
 
@@ -141,18 +180,14 @@ export default function Users() {
             } catch (
                 loadError
             ) {
-                if (
-                    !cancelled
-                ) {
+                if (!cancelled) {
                     setError(
                         loadError.message ||
                         "Unable to load system users."
                     );
                 }
             } finally {
-                if (
-                    !cancelled
-                ) {
+                if (!cancelled) {
                     setLoading(
                         false
                     );
@@ -161,7 +196,7 @@ export default function Users() {
         }
 
 
-        loadUsers();
+        initializeUsers();
 
 
         return () => {
@@ -171,7 +206,53 @@ export default function Users() {
     }, []);
 
 
-    // Creates a new account and refreshes the user directory.
+    // Opens the Create User form.
+    function handleOpenCreate() {
+        setSelectedUser(
+            null
+        );
+
+        setFormMode(
+            "create"
+        );
+
+        setError("");
+
+        setSuccess("");
+    }
+
+
+    // Opens the Edit User form for the selected account.
+    function handleOpenEdit(
+        user
+    ) {
+        setSelectedUser(
+            user
+        );
+
+        setFormMode(
+            "edit"
+        );
+
+        setError("");
+
+        setSuccess("");
+    }
+
+
+    // Closes the currently open user form.
+    function handleCloseForm() {
+        setSelectedUser(
+            null
+        );
+
+        setFormMode(
+            null
+        );
+    }
+
+
+    // Creates a new system account and refreshes the directory.
     async function handleCreateUser(
         data
     ) {
@@ -181,6 +262,8 @@ export default function Users() {
 
         setError("");
 
+        setSuccess("");
+
 
         try {
             await createUser(
@@ -188,18 +271,19 @@ export default function Users() {
             );
 
 
-            const response =
-                await getUsers();
+            await loadUsers();
 
 
-            setUsers(
-                response.users ??
-                []
+            setSelectedUser(
+                null
             );
 
+            setFormMode(
+                null
+            );
 
-            setShowForm(
-                false
+            setSuccess(
+                "User account created successfully."
             );
         } catch (
             createError
@@ -207,6 +291,60 @@ export default function Users() {
             setError(
                 createError.message ||
                 "Unable to create user."
+            );
+        } finally {
+            setSubmitting(
+                false
+            );
+        }
+    }
+
+
+    // Saves changes to an existing system account and refreshes the directory.
+    async function handleUpdateUser(
+        data
+    ) {
+        if (!selectedUser) {
+            return;
+        }
+
+
+        setSubmitting(
+            true
+        );
+
+        setError("");
+
+        setSuccess("");
+
+
+        try {
+            await updateUser(
+                selectedUser.id,
+                data
+            );
+
+
+            await loadUsers();
+
+
+            setSelectedUser(
+                null
+            );
+
+            setFormMode(
+                null
+            );
+
+            setSuccess(
+                "User information updated successfully."
+            );
+        } catch (
+            updateError
+        ) {
+            setError(
+                updateError.message ||
+                "Unable to update user."
             );
         } finally {
             setSubmitting(
@@ -232,15 +370,13 @@ export default function Users() {
                         </div>
 
 
-                        {!showForm && (
+                        {!formMode && (
                             <button
                                 type="button"
-                                onClick={() =>
-                                    setShowForm(
-                                        true
-                                    )
+                                onClick={
+                                    handleOpenCreate
                                 }
-                                className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900"
+                                className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900"
                             >
                                 + Add User
                             </button>
@@ -260,6 +396,18 @@ export default function Users() {
                     )}
 
 
+                    {success && (
+                        <div
+                            role="status"
+                            className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+                        >
+                            {
+                                success
+                            }
+                        </div>
+                    )}
+
+
                     <UserSummary
                         users={
                             users
@@ -267,15 +415,38 @@ export default function Users() {
                     />
 
 
-                    {showForm && (
+                    {formMode ===
+                        "create" && (
                         <UserForm
+                            key="create-system-user"
                             onSubmit={
                                 handleCreateUser
                             }
-                            onCancel={() =>
-                                setShowForm(
-                                    false
-                                )
+                            onCancel={
+                                handleCloseForm
+                            }
+                            submitting={
+                                submitting
+                            }
+                        />
+                    )}
+
+
+                    {formMode ===
+                        "edit" &&
+                        selectedUser && (
+                        <UserForm
+                            key={
+                                `edit-system-user-${selectedUser.id}`
+                            }
+                            user={
+                                selectedUser
+                            }
+                            onSubmit={
+                                handleUpdateUser
+                            }
+                            onCancel={
+                                handleCloseForm
                             }
                             submitting={
                                 submitting
@@ -288,14 +459,14 @@ export default function Users() {
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div>
                                 <label
-                                    htmlFor="user-search"
+                                    htmlFor="system-user-search"
                                     className="sr-only"
                                 >
                                     Search users
                                 </label>
 
                                 <input
-                                    id="user-search"
+                                    id="system-user-search"
                                     type="search"
                                     value={
                                         search
@@ -304,27 +475,25 @@ export default function Users() {
                                         event
                                     ) =>
                                         setSearch(
-                                            event
-                                                .target
-                                                .value
+                                            event.target.value
                                         )
                                     }
-                                    placeholder="Search name or email..."
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                                    placeholder="Search name, email or phone..."
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                                 />
                             </div>
 
 
                             <div>
                                 <label
-                                    htmlFor="role-filter"
+                                    htmlFor="system-user-role-filter"
                                     className="sr-only"
                                 >
                                     Filter role
                                 </label>
 
                                 <select
-                                    id="role-filter"
+                                    id="system-user-role-filter"
                                     value={
                                         role
                                     }
@@ -332,12 +501,10 @@ export default function Users() {
                                         event
                                     ) =>
                                         setRole(
-                                            event
-                                                .target
-                                                .value
+                                            event.target.value
                                         )
                                     }
-                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                                 >
                                     <option value="">
                                         All roles
@@ -366,6 +533,9 @@ export default function Users() {
                         }
                         loading={
                             loading
+                        }
+                        onEdit={
+                            handleOpenEdit
                         }
                     />
                 </div>

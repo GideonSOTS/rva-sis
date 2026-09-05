@@ -1,11 +1,10 @@
 /**
  * System User Form
  *
- * Allows an administrator to create Admin, Teacher,
- * and Parent accounts.
+ * Provides one reusable form for both creating and editing RVA SIS accounts.
  *
- * Parent contact fields are displayed only when the
- * selected role is PARENT.
+ * Password fields appear only during account creation.
+ * Parent address is displayed only when the selected role is Parent.
  */
 
 import {
@@ -13,11 +12,20 @@ import {
 } from "react";
 
 
-const INITIAL_FORM = {
+const EMPTY_USER = {
     name:
         "",
 
     email:
+        "",
+
+    phone:
+        "",
+
+    role:
+        "TEACHER",
+
+    address:
         "",
 
     password:
@@ -25,20 +33,54 @@ const INITIAL_FORM = {
 
     confirmPassword:
         "",
-
-    role:
-        "TEACHER",
-
-    phone:
-        "",
-
-    address:
-        "",
 };
 
 
-// Displays the administrator Create User form.
+// Builds the initial form state from an existing user or blank defaults.
+function createInitialForm(
+    user
+) {
+    if (!user) {
+        return {
+            ...EMPTY_USER,
+        };
+    }
+
+
+    return {
+        name:
+            user.name ||
+            "",
+
+        email:
+            user.email ||
+            "",
+
+        phone:
+            user.phone ||
+            user.parentProfile?.phone ||
+            "",
+
+        role:
+            user.role ||
+            "TEACHER",
+
+        address:
+            user.parentProfile?.address ||
+            "",
+
+        password:
+            "",
+
+        confirmPassword:
+            "",
+    };
+}
+
+
+// Displays the Create/Edit System User form.
 export default function UserForm({
+    user = null,
     onSubmit,
     onCancel,
     submitting,
@@ -47,7 +89,10 @@ export default function UserForm({
         form,
         setForm,
     ] = useState(
-        INITIAL_FORM
+        () =>
+            createInitialForm(
+                user
+            )
     );
 
     const [
@@ -56,7 +101,13 @@ export default function UserForm({
     ] = useState("");
 
 
-    // Updates a single form field.
+    const editing =
+        Boolean(
+            user
+        );
+
+
+    // Updates one user-form field.
     function handleChange(
         event
     ) {
@@ -80,7 +131,7 @@ export default function UserForm({
     }
 
 
-    // Validates and submits the new user account.
+    // Validates form data and passes the normalized payload to the page.
     function handleSubmit(
         event
     ) {
@@ -88,8 +139,9 @@ export default function UserForm({
 
 
         if (
+            !editing &&
             form.password !==
-            form.confirmPassword
+                form.confirmPassword
         ) {
             setError(
                 "Passwords do not match."
@@ -106,23 +158,23 @@ export default function UserForm({
             email:
                 form.email.trim(),
 
-            password:
-                form.password,
+            phone:
+                form.phone.trim(),
 
             role:
                 form.role,
+
+            address:
+                form.role ===
+                "PARENT"
+                    ? form.address.trim()
+                    : "",
         };
 
 
-        if (
-            form.role ===
-            "PARENT"
-        ) {
-            payload.phone =
-                form.phone.trim();
-
-            payload.address =
-                form.address.trim();
+        if (!editing) {
+            payload.password =
+                form.password;
         }
 
 
@@ -135,14 +187,18 @@ export default function UserForm({
 
 
     return (
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
                 <h2 className="text-lg font-semibold text-slate-900">
-                    Add System User
+                    {editing
+                        ? "Edit User"
+                        : "Add System User"}
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
-                    Create a new administrator, teacher, or parent account.
+                    {editing
+                        ? "Update this user's account information."
+                        : "Create a new administrator, teacher or parent account."}
                 </p>
             </div>
 
@@ -154,7 +210,10 @@ export default function UserForm({
                 className="space-y-5 p-5 sm:p-6"
             >
                 {error && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <div
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                    >
                         {
                             error
                         }
@@ -165,14 +224,14 @@ export default function UserForm({
                 <div className="grid gap-5 md:grid-cols-2">
                     <div>
                         <label
-                            htmlFor="user-name"
+                            htmlFor="system-user-name"
                             className="mb-1.5 block text-sm font-medium text-slate-700"
                         >
                             Full Name
                         </label>
 
                         <input
-                            id="user-name"
+                            id="system-user-name"
                             name="name"
                             value={
                                 form.name
@@ -181,21 +240,21 @@ export default function UserForm({
                                 handleChange
                             }
                             required
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                         />
                     </div>
 
 
                     <div>
                         <label
-                            htmlFor="user-email"
+                            htmlFor="system-user-email"
                             className="mb-1.5 block text-sm font-medium text-slate-700"
                         >
                             Email Address
                         </label>
 
                         <input
-                            id="user-email"
+                            id="system-user-email"
                             name="email"
                             type="email"
                             value={
@@ -205,21 +264,45 @@ export default function UserForm({
                                 handleChange
                             }
                             required
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                         />
                     </div>
 
 
                     <div>
                         <label
-                            htmlFor="user-role"
+                            htmlFor="system-user-phone"
+                            className="mb-1.5 block text-sm font-medium text-slate-700"
+                        >
+                            Phone Number
+                        </label>
+
+                        <input
+                            id="system-user-phone"
+                            name="phone"
+                            type="tel"
+                            value={
+                                form.phone
+                            }
+                            onChange={
+                                handleChange
+                            }
+                            placeholder="e.g. 08012345678"
+                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                        />
+                    </div>
+
+
+                    <div>
+                        <label
+                            htmlFor="system-user-role"
                             className="mb-1.5 block text-sm font-medium text-slate-700"
                         >
                             System Role
                         </label>
 
                         <select
-                            id="user-role"
+                            id="system-user-role"
                             name="role"
                             value={
                                 form.role
@@ -227,7 +310,7 @@ export default function UserForm({
                             onChange={
                                 handleChange
                             }
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                         >
                             <option value="TEACHER">
                                 Teacher
@@ -242,107 +325,92 @@ export default function UserForm({
                             </option>
                         </select>
                     </div>
-
-
-                    <div />
-
-
-                    <div>
-                        <label
-                            htmlFor="user-password"
-                            className="mb-1.5 block text-sm font-medium text-slate-700"
-                        >
-                            Password
-                        </label>
-
-                        <input
-                            id="user-password"
-                            name="password"
-                            type="password"
-                            value={
-                                form.password
-                            }
-                            onChange={
-                                handleChange
-                            }
-                            minLength={8}
-                            required
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-                        />
-                    </div>
-
-
-                    <div>
-                        <label
-                            htmlFor="confirm-password"
-                            className="mb-1.5 block text-sm font-medium text-slate-700"
-                        >
-                            Confirm Password
-                        </label>
-
-                        <input
-                            id="confirm-password"
-                            name="confirmPassword"
-                            type="password"
-                            value={
-                                form.confirmPassword
-                            }
-                            onChange={
-                                handleChange
-                            }
-                            minLength={8}
-                            required
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
-                        />
-                    </div>
                 </div>
 
 
                 {form.role ===
                     "PARENT" && (
-                    <div className="grid gap-5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-2">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                        <label
+                            htmlFor="system-user-address"
+                            className="mb-1.5 block text-sm font-medium text-slate-700"
+                        >
+                            Parent Address
+                        </label>
+
+                        <textarea
+                            id="system-user-address"
+                            name="address"
+                            rows={3}
+                            value={
+                                form.address
+                            }
+                            onChange={
+                                handleChange
+                            }
+                            className="w-full resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                        />
+                    </div>
+                )}
+
+
+                {!editing && (
+                    <div className="grid gap-5 border-t border-slate-100 pt-5 md:grid-cols-2">
                         <div>
                             <label
-                                htmlFor="user-phone"
+                                htmlFor="system-user-password"
                                 className="mb-1.5 block text-sm font-medium text-slate-700"
                             >
-                                Phone Number
+                                Password
                             </label>
 
                             <input
-                                id="user-phone"
-                                name="phone"
+                                id="system-user-password"
+                                name="password"
+                                type="password"
                                 value={
-                                    form.phone
+                                    form.password
                                 }
                                 onChange={
                                     handleChange
                                 }
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                                minLength={8}
+                                required
+                                className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                             />
                         </div>
 
 
                         <div>
                             <label
-                                htmlFor="user-address"
+                                htmlFor="system-user-confirm-password"
                                 className="mb-1.5 block text-sm font-medium text-slate-700"
                             >
-                                Address
+                                Confirm Password
                             </label>
 
                             <input
-                                id="user-address"
-                                name="address"
+                                id="system-user-confirm-password"
+                                name="confirmPassword"
+                                type="password"
                                 value={
-                                    form.address
+                                    form.confirmPassword
                                 }
                                 onChange={
                                     handleChange
                                 }
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
+                                minLength={8}
+                                required
+                                className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
                             />
                         </div>
+                    </div>
+                )}
+
+
+                {editing && (
+                    <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-blue-700">
+                        Password is not changed from this form. Password management will remain a separate account-security action.
                     </div>
                 )}
 
@@ -356,7 +424,7 @@ export default function UserForm({
                         disabled={
                             submitting
                         }
-                        className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                        className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
                     >
                         Cancel
                     </button>
@@ -366,11 +434,15 @@ export default function UserForm({
                         disabled={
                             submitting
                         }
-                        className="rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+                        className="rounded-xl bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-900 disabled:opacity-60"
                     >
                         {submitting
-                            ? "Creating..."
-                            : "Create User"}
+                            ? editing
+                                ? "Saving..."
+                                : "Creating..."
+                            : editing
+                                ? "Save Changes"
+                                : "Create User"}
                     </button>
                 </div>
             </form>

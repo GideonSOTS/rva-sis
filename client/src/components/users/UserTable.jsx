@@ -1,12 +1,13 @@
 /**
  * System User Table
  *
- * Displays system accounts without exposing authentication
- * secrets such as password hashes.
+ * Displays administrator-visible system accounts.
+ *
+ * Authentication secrets are intentionally never displayed.
  */
 
 
-// Converts stored role values into readable labels.
+// Converts a stored role value into a readable account label.
 function formatRole(
     role
 ) {
@@ -17,6 +18,7 @@ function formatRole(
         return "Administrator";
     }
 
+
     if (
         role ===
         "TEACHER"
@@ -24,18 +26,18 @@ function formatRole(
         return "Teacher";
     }
 
+
     return "Parent";
 }
 
 
-// Displays system user accounts.
+// Displays the system user directory and its Edit actions.
 export default function UserTable({
     users,
     loading,
+    onEdit,
 }) {
-    if (
-        loading
-    ) {
+    if (loading) {
         return (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
                 Loading users...
@@ -80,8 +82,12 @@ export default function UserTable({
                                 Phone
                             </th>
 
-                            <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Created
+                            </th>
+
+                            <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                Action
                             </th>
                         </tr>
                     </thead>
@@ -96,11 +102,11 @@ export default function UserTable({
                                     key={
                                         user.id
                                     }
-                                    className="hover:bg-slate-50/70"
+                                    className="transition hover:bg-slate-50/70"
                                 >
                                     <td className="px-5 py-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-sm font-semibold text-slate-700">
+                                            <div className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-slate-100 text-sm font-semibold text-slate-700">
                                                 {user.name
                                                     ?.charAt(
                                                         0
@@ -108,14 +114,14 @@ export default function UserTable({
                                                     ?.toUpperCase()}
                                             </div>
 
-                                            <div>
-                                                <p className="text-sm font-semibold text-slate-900">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-slate-900">
                                                     {
                                                         user.name
                                                     }
                                                 </p>
 
-                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                <p className="mt-0.5 truncate text-xs text-slate-500">
                                                     {
                                                         user.email
                                                     }
@@ -136,18 +142,32 @@ export default function UserTable({
                                     </td>
 
 
-                                    <td className="px-4 py-4 text-sm text-slate-600">
-                                        {user
-                                            .parentProfile
-                                            ?.phone ||
+                                    <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-600">
+                                        {user.phone ||
+                                            user.parentProfile?.phone ||
                                             "—"}
                                     </td>
 
 
-                                    <td className="px-5 py-4 text-sm text-slate-500">
+                                    <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-500">
                                         {new Date(
                                             user.createdAt
                                         ).toLocaleDateString()}
+                                    </td>
+
+
+                                    <td className="whitespace-nowrap px-5 py-4 text-right">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                onEdit(
+                                                    user
+                                                )
+                                            }
+                                            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                                        >
+                                            Edit
+                                        </button>
                                     </td>
                                 </tr>
                             )
