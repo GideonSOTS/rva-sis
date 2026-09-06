@@ -1,17 +1,18 @@
 /**
  * Enrollment Routes Module
  *
- * This module defines the HTTP routes for student enrollment records.
+ * Defines Enrollment HTTP routes.
  *
- * Key concepts:
- * - ADMIN can create and modify enrollments.
- * - ADMIN and TEACHER can read enrollment records because teachers need
- *   class rosters for attendance, assessment, and score entry.
- * - Teachers cannot create or change enrollment records.
+ * ADMIN:
+ * - may create, read, and update Enrollment records.
+ *
+ * TEACHER:
+ * - may read Enrollment records, but backend service rules
+ *   restrict them to assigned Classes only.
  */
 
-
 import express from "express";
+
 
 import {
     createEnrollment,
@@ -20,37 +21,65 @@ import {
     updateEnrollmentStatus,
 } from "./enrollment.controller.js";
 
-import { authenticate } from "../../middleware/authenticate.js";
-import { authorize } from "../../middleware/authorize.js";
 
-const router = express.Router();
+import {
+    authenticate,
+} from "../../middleware/authenticate.js";
 
+
+import {
+    authorize,
+} from "../../middleware/authorize.js";
+
+
+const router =
+    express.Router();
+
+
+// Returns Enrollment records visible to the authenticated User.
 router.get(
     "/",
     authenticate,
-    authorize("ADMIN", "TEACHER"),
+    authorize(
+        "ADMIN",
+        "TEACHER"
+    ),
     getEnrollments
 );
 
+
+// Returns one Enrollment only when the User has permission.
 router.get(
     "/:id",
     authenticate,
-    authorize("ADMIN"),
+    authorize(
+        "ADMIN",
+        "TEACHER"
+    ),
     getEnrollmentById
 );
 
+
+// Creates a Student Enrollment.
 router.post(
     "/",
     authenticate,
-    authorize("ADMIN"),
+    authorize(
+        "ADMIN"
+    ),
     createEnrollment
 );
 
+
+// Updates Enrollment status without allowing arbitrary field modification.
 router.patch(
-    "/:id/status",   // we don't want the API to accidentally allow arbitrary enrollment fields to be modified.
+    "/:id/status",
     authenticate,
-    authorize("ADMIN"),
+    authorize(
+        "ADMIN"
+    ),
     updateEnrollmentStatus
 );
+
 
 export default router;

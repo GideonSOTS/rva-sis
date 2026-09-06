@@ -1,29 +1,94 @@
+/**
+ * Enrollment Repository Module
+ *
+ * Handles Enrollment database operations.
+ *
+ * Teacher-specific queries restrict Enrollment records through
+ * the TeacherClassAssignment relation on the Enrollment's Class.
+ */
+
 import prisma from "../../lib/prisma.js";
 
-export async function findEnrollmentById(id) {
+
+const enrollmentInclude = {
+    student:
+        true,
+
+    class:
+        true,
+
+    academicYear:
+        true,
+
+    term:
+        true,
+};
+
+
+// Finds an Enrollment by ID without role restrictions.
+export async function findEnrollmentById(
+    id
+) {
     return prisma.enrollment.findUnique({
         where: {
             id,
         },
-        include: {
-            student: true,
-            class: true,
-            academicYear: true,
-            term: true,
-        },
+
+        include:
+            enrollmentInclude,
     });
 }
 
-export async function findEnrollmentsByIds(ids) {
+
+// Finds an Enrollment only when its Class is assigned to the Teacher.
+export async function findTeacherAccessibleEnrollmentById({
+    enrollmentId,
+    teacherId,
+    academicYearId,
+    termId,
+}) {
+    return prisma.enrollment.findFirst({
+        where: {
+            id:
+                enrollmentId,
+
+            academicYearId,
+
+            termId,
+
+            class: {
+                teacherClassAssignments: {
+                    some: {
+                        teacherId,
+                        academicYearId,
+                        termId,
+                    },
+                },
+            },
+        },
+
+        include:
+            enrollmentInclude,
+    });
+}
+
+
+// Finds multiple Enrollments by their IDs.
+export async function findEnrollmentsByIds(
+    ids
+) {
     return prisma.enrollment.findMany({
         where: {
             id: {
-                in: ids,
+                in:
+                    ids,
             },
         },
     });
 }
 
+
+// Finds a Student Enrollment for one school period.
 export async function findEnrollmentByPeriod(
     studentId,
     academicYearId,
@@ -40,18 +105,21 @@ export async function findEnrollmentByPeriod(
     });
 }
 
-export async function createEnrollment(data) {
+
+// Creates an Enrollment.
+export async function createEnrollment(
+    data
+) {
     return prisma.enrollment.create({
         data,
-        include: {
-            student: true,
-            class: true,
-            academicYear: true,
-            term: true,
-        },
+
+        include:
+            enrollmentInclude,
     });
 }
 
+
+// Returns unrestricted Enrollment records for Administrator access.
 export async function findEnrollments({
     studentId,
     classId,
@@ -61,40 +129,134 @@ export async function findEnrollments({
 }) {
     const where = {};
 
-    if (studentId !== undefined) {
-        where.studentId = studentId;
+
+    if (
+        studentId !==
+        undefined
+    ) {
+        where.studentId =
+            studentId;
     }
 
-    if (classId !== undefined) {
-        where.classId = classId;
+
+    if (
+        classId !==
+        undefined
+    ) {
+        where.classId =
+            classId;
     }
 
-    if (academicYearId !== undefined) {
-        where.academicYearId = academicYearId;
+
+    if (
+        academicYearId !==
+        undefined
+    ) {
+        where.academicYearId =
+            academicYearId;
     }
 
-    if (termId !== undefined) {
-        where.termId = termId;
+
+    if (
+        termId !==
+        undefined
+    ) {
+        where.termId =
+            termId;
     }
 
-    if (status !== undefined) {
-        where.status = status;
+
+    if (
+        status !==
+        undefined
+    ) {
+        where.status =
+            status;
     }
+
 
     return prisma.enrollment.findMany({
         where,
-        include: {
-            student: true,
-            class: true,
-            academicYear: true,
-            term: true,
-        },
+
+        include:
+            enrollmentInclude,
+
         orderBy: {
-            createdAt: "desc",
+            createdAt:
+                "desc",
         },
     });
 }
 
+
+// Returns only Enrollment records belonging to Classes assigned to a Teacher.
+export async function findTeacherAccessibleEnrollments({
+    teacherId,
+    academicYearId,
+    termId,
+    studentId,
+    classId,
+    status,
+}) {
+    const where = {
+        academicYearId,
+
+        termId,
+
+        class: {
+            teacherClassAssignments: {
+                some: {
+                    teacherId,
+                    academicYearId,
+                    termId,
+                },
+            },
+        },
+    };
+
+
+    if (
+        studentId !==
+        undefined
+    ) {
+        where.studentId =
+            studentId;
+    }
+
+
+    if (
+        classId !==
+        undefined
+    ) {
+        where.classId =
+            classId;
+    }
+
+
+    if (
+        status !==
+        undefined
+    ) {
+        where.status =
+            status;
+    }
+
+
+    return prisma.enrollment.findMany({
+        where,
+
+        include:
+            enrollmentInclude,
+
+        orderBy: {
+            createdAt:
+                "desc",
+        },
+    });
+}
+
+
+// Updates Enrollment status.
 export async function updateEnrollmentStatus(
     id,
     status
@@ -103,14 +265,12 @@ export async function updateEnrollmentStatus(
         where: {
             id,
         },
+
         data: {
             status,
         },
-        include: {
-            student: true,
-            class: true,
-            academicYear: true,
-            term: true,
-        },
+
+        include:
+            enrollmentInclude,
     });
 }
