@@ -1,14 +1,18 @@
 /**
  * Class Service Module
  *
- * Contains Class business rules.
+ * Contains Class business rules and role-aware access control.
  *
- * Important rules:
+ * ADMIN:
+ * - can view all Classes.
  *
- * 1. Duplicate class names and levels are not allowed.
- * 2. Archived classes cannot receive new enrollments.
- * 3. Classes with historical records are never deleted.
- * 4. Archive is used instead of deletion.
+ * TEACHER:
+ * - can view only Classes assigned to them through
+ *   TeacherClassAssignment.
+ * - assignment checks are scoped to Academic Year + Term.
+ *
+ * If a Teacher request does not explicitly include a school
+ * period, the current Academic Year and current Term are used.
  */
 
 import {
@@ -18,9 +22,14 @@ import {
 
 import {
     createClass,
+    findClassAccessTermById,
     findClassById,
     findClassByNameAndLevel,
     findClasses,
+    findCurrentAcademicYear,
+    findCurrentTermForAcademicYear,
+    findTeacherAssignedClassById,
+    findTeacherAssignedClasses,
     updateClass,
     updateClassStatus,
 } from "./class.repository.js";
@@ -31,14 +40,185 @@ import {
 } from "./class.constants.js";
 
 
-// Creates a new Class after validating duplicates.
+// Converts an optional request value into a positive integer ID.
+function parseOptionalId(
+    value,
+    label
+) {
+    if (
+        value === undefined ||
+        value === null ||
+        value === ""
+    ) {
+        return null;
+    }
+
+
+    const parsed =
+        Number(
+            value
+        );
+
+
+    if (
+        !Number.isInteger(
+            parsed
+        ) ||
+        parsed <= 0
+    ) {
+        throw new AppError(
+            `Invalid ${label}.`,
+            400
+        );
+    }
+
+
+    return parsed;
+}
+
+
+// Validates that a Class name belongs to the selected education level.
+function validateClassLevel(
+    name,
+    level
+) {
+    const allowedClasses =
+        CLASS_LEVEL_MAP[
+            level
+        ];
+
+
+    if (
+        !allowedClasses ||
+        !allowedClasses.includes(
+            name
+        )
+    ) {
+        throw new AppError(
+            `${name} does not belong to ${level}.`,
+            400
+        );
+    }
+}
+
+
+// Resolves the Academic Year and Term used when checking Teacher access.
+async function resolveTeacherClassPeriod({
+    academicYearId,
+    termId,
+}) {
+    const parsedAcademicYearId =
+        parseOptionalId(
+            academicYearId,
+            "academic year ID"
+        );
+
+
+    const parsedTermId =
+        parseOptionalId(
+            termId,
+            "term ID"
+        );
+
+
+    if (
+        Boolean(
+            parsedAcademicYearId
+        ) !==
+        Boolean(
+            parsedTermId
+        )
+    ) {
+        throw new AppError(
+            "Academic year and term must be selected together.",
+            400
+        );
+    }
+
+
+    if (
+        parsedAcademicYearId &&
+        parsedTermId
+    ) {
+        const term =
+            await findClassAccessTermById(
+                parsedTermId
+            );
+
+
+        if (!term) {
+            throw new AppError(
+                "Term not found.",
+                404
+            );
+        }
+
+
+        if (
+            term.academicYearId !==
+            parsedAcademicYearId
+        ) {
+            throw new AppError(
+                "Selected term does not belong to the selected academic year.",
+                400
+            );
+        }
+
+
+        return {
+            academicYearId:
+                parsedAcademicYearId,
+
+            termId:
+                parsedTermId,
+        };
+    }
+
+
+    const currentAcademicYear =
+        await findCurrentAcademicYear();
+
+
+    if (!currentAcademicYear) {
+        throw new AppError(
+            "No current academic year has been configured.",
+            409
+        );
+    }
+
+
+    const currentTerm =
+        await findCurrentTermForAcademicYear(
+            currentAcademicYear.id
+        );
+
+
+    if (!currentTerm) {
+        throw new AppError(
+            "No current term has been configured for the current academic year.",
+            409
+        );
+    }
+
+
+    return {
+        academicYearId:
+            currentAcademicYear.id,
+
+        termId:
+            currentTerm.id,
+    };
+}
+
+
+// Creates a new Class after validating its structure and duplicates.
 export async function createClassService(
     data
 ) {
     validateClassLevel(
-    data.name,
-    data.level
-);
+        data.name,
+        data.level
+    );
 
 
     const existing =
@@ -49,20 +229,14 @@ export async function createClassService(
 
 
     if (existing) {
-
         throw new AppError(
-
             "This class already exists.",
-
             409
-
         );
-
     }
 
 
     return createClass({
-
         name:
             data.name,
 
@@ -71,50 +245,132 @@ export async function createClassService(
 
         status:
             "ACTIVE",
-
     });
-
 }
 
 
-// Returns Classes.
-export async function getClassesService(
-    status
-) {
+// Returns Classes according to the authenticated User's role.
+export async function getClassesService({
+    user,
+    status,
+    academicYearId,
+    termId,
+}) {
+    if (
+        user.role ===
+        "ADMIN"
+    ) {
+        return findClasses(
+            status
+        );
+    }
 
-    return findClasses(
-        status
-    );
 
+    if (
+        user.role !==
+        "TEACHER"
+    ) {
+        throw new AppError(
+            "You are not allowed to access classes.",
+            403
+        );
+    }
+
+
+    const period =
+        await resolveTeacherClassPeriod({
+            academicYearId,
+            termId,
+        });
+
+
+    return findTeacherAssignedClasses({
+        teacherId:
+            user.id,
+
+        academicYearId:
+            period.academicYearId,
+
+        termId:
+            period.termId,
+
+        status,
+    });
 }
 
 
-// Returns one Class.
-export async function getClassByIdService(
-    id
-) {
+// Returns one Class only when the authenticated User may access it.
+export async function getClassByIdService({
+    id,
+    user,
+    academicYearId,
+    termId,
+}) {
+    if (
+        user.role ===
+        "ADMIN"
+    ) {
+        const classData =
+            await findClassById(
+                id
+            );
+
+
+        if (!classData) {
+            throw new AppError(
+                "Class not found.",
+                404
+            );
+        }
+
+
+        return classData;
+    }
+
+
+    if (
+        user.role !==
+        "TEACHER"
+    ) {
+        throw new AppError(
+            "You are not allowed to access classes.",
+            403
+        );
+    }
+
+
+    const period =
+        await resolveTeacherClassPeriod({
+            academicYearId,
+            termId,
+        });
+
 
     const classData =
-        await findClassById(
-            id
-        );
+        await findTeacherAssignedClassById({
+            classId:
+                id,
+
+            teacherId:
+                user.id,
+
+            academicYearId:
+                period.academicYearId,
+
+            termId:
+                period.termId,
+        });
 
 
     if (!classData) {
-
         throw new AppError(
-
-            "Class not found.",
-
-            404
-
+            "You are not assigned to this class for the selected term.",
+            403
         );
-
     }
 
 
     return classData;
-
 }
 
 
@@ -123,7 +379,6 @@ export async function updateClassService(
     id,
     data
 ) {
-
     const existing =
         await findClassById(
             id
@@ -131,17 +386,11 @@ export async function updateClassService(
 
 
     if (!existing) {
-
         throw new AppError(
-
             "Class not found.",
-
             404
-
         );
-
     }
-
 
 
     const name =
@@ -153,58 +402,39 @@ export async function updateClassService(
         data.level ??
         existing.level;
 
-        validateClassLevel(
-    name,
-    level
-);
 
-
+    validateClassLevel(
+        name,
+        level
+    );
 
 
     const duplicate =
         await findClassByNameAndLevel(
-
             name,
-
             level
-
         );
-
 
 
     if (
-
         duplicate &&
-        duplicate.id !== id
-
+        duplicate.id !==
+            id
     ) {
-
         throw new AppError(
-
             "Another class already uses this name and level.",
-
             409
-
         );
-
     }
 
 
-
     return updateClass(
-
         id,
-
         {
-
             name,
-
             level,
-
         }
-
     );
-
 }
 
 
@@ -213,7 +443,6 @@ export async function updateClassStatusService(
     id,
     status
 ) {
-
     const existing =
         await findClassById(
             id
@@ -221,48 +450,15 @@ export async function updateClassStatusService(
 
 
     if (!existing) {
-
         throw new AppError(
-
             "Class not found.",
-
             404
-
         );
-
     }
+
+
     return updateClassStatus(
-
         id,
-
         status
-
     );
-
 }
-
-function validateClassLevel(
-    name,
-    level
-) {
-
-    const allowedClasses =
-        CLASS_LEVEL_MAP[level];
-
-
-    if (
-        !allowedClasses ||
-        !allowedClasses.includes(name)
-    ) {
-
-        throw new AppError(
-            `${name} does not belong to ${level}.`,
-            400
-        );
-
-    }
-
-}
-
-
-
