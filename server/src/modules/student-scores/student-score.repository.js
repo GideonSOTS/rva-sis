@@ -1,31 +1,31 @@
 /**
  * Student Score Repository Module
  *
- * This module handles database communication for student scores.
+ * Handles Prisma/database communication for Student Scores.
  *
- * Its responsibility is only Prisma/database access.
- * It does not decide whether a score is academically valid.
+ * Teacher-specific list queries restrict score records through
+ * the Assessment Class and TeacherClassAssignment relationship.
  *
- * The service layer will handle rules such as:
- * - correct class
- * - correct term
- * - maximum score
- * - active enrollment
- * - duplicate score prevention
+ * Academic correctness and permission decisions remain in the
+ * service layer.
  */
 
 import prisma from "../../lib/prisma.js";
 
+
 const studentScoreInclude = {
     assessment: {
         include: {
-            class: true,
+            class:
+                true,
 
-            subject: true,
+            subject:
+                true,
 
             term: {
                 include: {
-                    academicYear: true,
+                    academicYear:
+                        true,
                 },
             },
         },
@@ -33,19 +33,23 @@ const studentScoreInclude = {
 
     enrollment: {
         include: {
-            student: true,
+            student:
+                true,
 
-            class: true,
+            class:
+                true,
 
-            academicYear: true,
+            academicYear:
+                true,
 
-            term: true,
+            term:
+                true,
         },
     },
 };
 
 
-// Finds one score using its primary database ID.
+// Finds one Student Score by ID.
 export async function findStudentScoreById(
     id
 ) {
@@ -54,12 +58,13 @@ export async function findStudentScoreById(
             id,
         },
 
-        include: studentScoreInclude,
+        include:
+            studentScoreInclude,
     });
 }
 
 
-// Checks whether one student enrollment already has a score for an assessment.
+// Finds a duplicate score using Assessment + Enrollment.
 export async function findStudentScoreByAssessmentAndEnrollment(
     assessmentId,
     enrollmentId
@@ -72,34 +77,37 @@ export async function findStudentScoreByAssessmentAndEnrollment(
             },
         },
 
-        include: studentScoreInclude,
+        include:
+            studentScoreInclude,
     });
 }
 
 
-// Creates one student score after the service layer has validated it.
+// Creates one Student Score.
 export async function createStudentScore(
     data
 ) {
     return prisma.studentScore.create({
         data,
 
-        include: studentScoreInclude,
+        include:
+            studentScoreInclude,
     });
 }
 
 
-// Creates several validated student scores in one database operation.
+// Creates multiple Student Scores.
 export async function createManyStudentScores(
     records
 ) {
     return prisma.studentScore.createMany({
-        data: records,
+        data:
+            records,
     });
 }
 
 
-// Finds existing scores for one assessment and several enrollments.
+// Finds existing scores for an Assessment and Enrollment list.
 export async function findStudentScoresByAssessmentAndEnrollmentIds(
     assessmentId,
     enrollmentIds
@@ -109,20 +117,23 @@ export async function findStudentScoresByAssessmentAndEnrollmentIds(
             assessmentId,
 
             enrollmentId: {
-                in: enrollmentIds,
+                in:
+                    enrollmentIds,
             },
         },
 
-        include: studentScoreInclude,
+        include:
+            studentScoreInclude,
 
         orderBy: {
-            enrollmentId: "asc",
+            enrollmentId:
+                "asc",
         },
     });
 }
 
 
-// Returns scores using optional filters supplied through the API.
+// Returns unrestricted Student Scores for Administrator access.
 export async function findStudentScores({
     assessmentId,
     enrollmentId,
@@ -133,66 +144,195 @@ export async function findStudentScores({
 }) {
     const where = {};
 
-    if (assessmentId !== undefined) {
+
+    if (
+        assessmentId !==
+        undefined
+    ) {
         where.assessmentId =
             assessmentId;
     }
 
-    if (enrollmentId !== undefined) {
+
+    if (
+        enrollmentId !==
+        undefined
+    ) {
         where.enrollmentId =
             enrollmentId;
     }
 
+
     const assessmentFilter = {};
 
-    if (classId !== undefined) {
+
+    if (
+        classId !==
+        undefined
+    ) {
         assessmentFilter.classId =
             classId;
     }
 
-    if (subjectId !== undefined) {
+
+    if (
+        subjectId !==
+        undefined
+    ) {
         assessmentFilter.subjectId =
             subjectId;
     }
 
-    if (termId !== undefined) {
+
+    if (
+        termId !==
+        undefined
+    ) {
         assessmentFilter.termId =
             termId;
     }
 
+
     if (
         Object.keys(
             assessmentFilter
-        ).length > 0
+        ).length >
+        0
     ) {
         where.assessment =
             assessmentFilter;
     }
 
-    if (studentId !== undefined) {
+
+    if (
+        studentId !==
+        undefined
+    ) {
         where.enrollment = {
             studentId,
         };
     }
 
+
     return prisma.studentScore.findMany({
         where,
 
-        include: studentScoreInclude,
+        include:
+            studentScoreInclude,
 
         orderBy: [
             {
-                assessmentId: "asc",
+                assessmentId:
+                    "asc",
             },
             {
-                enrollmentId: "asc",
+                enrollmentId:
+                    "asc",
             },
         ],
     });
 }
 
 
-// Updates the score value of an existing StudentScore record.
+// Returns Student Scores only for Classes assigned to a Teacher.
+export async function findTeacherAccessibleStudentScores({
+    teacherId,
+    academicYearId,
+    termId,
+    assessmentId,
+    enrollmentId,
+    studentId,
+    classId,
+    subjectId,
+}) {
+    const where = {
+        assessment: {
+            termId,
+
+            class: {
+                teacherClassAssignments: {
+                    some: {
+                        teacherId,
+                        academicYearId,
+                        termId,
+                    },
+                },
+            },
+        },
+    };
+
+
+    if (
+        assessmentId !==
+        undefined
+    ) {
+        where.assessmentId =
+            assessmentId;
+    }
+
+
+    if (
+        enrollmentId !==
+        undefined
+    ) {
+        where.enrollmentId =
+            enrollmentId;
+    }
+
+
+    if (
+        classId !==
+        undefined
+    ) {
+        where.assessment.classId =
+            classId;
+    }
+
+
+    if (
+        subjectId !==
+        undefined
+    ) {
+        where.assessment.subjectId =
+            subjectId;
+    }
+
+
+    if (
+        studentId !==
+        undefined
+    ) {
+        where.enrollment = {
+            studentId,
+
+            academicYearId,
+
+            termId,
+        };
+    }
+
+
+    return prisma.studentScore.findMany({
+        where,
+
+        include:
+            studentScoreInclude,
+
+        orderBy: [
+            {
+                assessmentId:
+                    "asc",
+            },
+            {
+                enrollmentId:
+                    "asc",
+            },
+        ],
+    });
+}
+
+
+// Updates an existing Student Score.
 export async function updateStudentScore(
     id,
     data
@@ -204,6 +344,7 @@ export async function updateStudentScore(
 
         data,
 
-        include: studentScoreInclude,
+        include:
+            studentScoreInclude,
     });
 }
