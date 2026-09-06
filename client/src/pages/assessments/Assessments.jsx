@@ -90,7 +90,7 @@ export default function Assessments() {
 
     const canManage =
         user?.role ===
-        "ADMIN";
+        "ADMIN" || user?.role === "TEACHER";
 
     const [
         academicYears,
