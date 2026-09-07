@@ -1,15 +1,14 @@
 /**
  * Enrollment Table Component
  *
- * Displays Student Enrollment records.
- *
- * ADMIN users may change an ACTIVE Enrollment to:
- * - COMPLETED
- * - WITHDRAWN
- *
- * Completed and Withdrawn records are final because the current
- * backend intentionally does not permit reactivation.
+ * Displays Enrollment records and permitted status actions. Academic period
+ * details are visible to Admins only; Teachers see the operational student
+ * and class information for their current assigned context.
  */
+
+import {
+    useAuth,
+} from "../../hooks/useAuth.js";
 
 
 // Displays Enrollment records and allowed administrative actions.
@@ -19,6 +18,14 @@ export default function EnrollmentTable({
     busyId,
     onStatusChange,
 }) {
+    const {
+        user,
+    } = useAuth();
+
+    const isAdmin =
+        user?.role ===
+        "ADMIN";
+
     if (
         enrollments.length ===
         0
@@ -30,7 +37,9 @@ export default function EnrollmentTable({
                 </h3>
 
                 <p className="mt-2 text-sm text-gray-500">
-                    No Enrollment records exist for this Class and Term.
+                    {isAdmin
+                        ? "No Enrollment records exist for this Class and Term."
+                        : "No Enrollment records exist for this Class."}
                 </p>
             </div>
         );
@@ -54,9 +63,11 @@ export default function EnrollmentTable({
                                 Class
                             </th>
 
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
-                                Term
-                            </th>
+                            {isAdmin && (
+                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
+                                    Term
+                                </th>
+                            )}
 
                             <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
                                 Status
@@ -95,14 +106,18 @@ export default function EnrollmentTable({
                                                     ?.firstName ??
                                                 ""
                                             }
+
                                             {" "}
+
                                             {
                                                 enrollment
                                                     .student
                                                     ?.middleName ??
                                                 ""
                                             }
+
                                             {" "}
+
                                             {
                                                 enrollment
                                                     .student
@@ -121,14 +136,16 @@ export default function EnrollmentTable({
                                         }
                                     </td>
 
-                                    <td className="px-4 py-4 text-sm">
-                                        {
-                                            enrollment
-                                                .term
-                                                ?.name ??
-                                            "—"
-                                        }
-                                    </td>
+                                    {isAdmin && (
+                                        <td className="px-4 py-4 text-sm">
+                                            {
+                                                enrollment
+                                                    .term
+                                                    ?.name ??
+                                                "—"
+                                            }
+                                        </td>
+                                    )}
 
                                     <td className="px-4 py-4">
                                         <span

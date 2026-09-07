@@ -1,24 +1,15 @@
 /**
  * Assessments Management Page
  *
- * Provides a single academic-context workflow for Assessment management.
+ * Coordinates Assessment creation, editing, filtering and archiving.
  *
- * The user selects:
+ * Admins can explicitly choose Academic Year and Term.
+ * Teachers do not see those controls; the page still resolves and keeps
+ * the current Academic Year and current Term internally, then lets the
+ * Teacher work with assigned Class, Subject and Quarter selections only.
  *
- * Academic Year
- *       ↓
- * Term
- *       ↓
- * Class
- *       ↓
- * Subject
- *       ↓
- * Quarter
- *
- * Only after that context is complete can an Assessment be created.
- *
- * This page deliberately keeps academic-context selectors outside the
- * Assessment form to prevent duplicate selections and user confusion.
+ * Academic context remains part of every API request even when it is
+ * intentionally hidden from the Teacher interface.
  */
 
 import {
@@ -90,7 +81,13 @@ export default function Assessments() {
 
     const canManage =
         user?.role ===
-        "ADMIN" || user?.role === "TEACHER";
+        "ADMIN" ||
+        user?.role ===
+        "TEACHER";
+
+    const isAdmin =
+        user?.role ===
+        "ADMIN";
 
     const [
         academicYears,
@@ -180,15 +177,6 @@ export default function Assessments() {
 
     /*
      * ClassSubject returns junction records.
-     *
-     * Example:
-     *
-     * {
-     *   id,
-     *   classId,
-     *   subjectId,
-     *   subject: {...}
-     * }
      *
      * Assessment selectors only need the nested Subject records.
      */
@@ -677,7 +665,9 @@ export default function Assessments() {
             !contextComplete
         ) {
             setError(
-                "Select Academic Year, Term, Class, Subject and Quarter first."
+                isAdmin
+                    ? "Select Academic Year, Term, Class, Subject and Quarter first."
+                    : "Select Class, Subject and Quarter first."
             );
 
             return;
@@ -742,16 +732,6 @@ export default function Assessments() {
             if (
                 editingAssessment
             ) {
-                /*
-                 * Backend Assessment update accepts:
-                 *
-                 * name
-                 * type
-                 * quarter
-                 * maxScore
-                 *
-                 * Quarter remains supplied from the single page context.
-                 */
                 response =
                     await updateAssessment(
                         editingAssessment.id,
@@ -762,10 +742,6 @@ export default function Assessments() {
                         }
                     );
             } else {
-                /*
-                 * Backend create requires the complete academic context.
-                 * These values come from the page selectors, not the form.
-                 */
                 response =
                     await createAssessment({
                         classId:
@@ -895,7 +871,9 @@ export default function Assessments() {
                             </h1>
 
                             <p className="mt-1 text-sm text-gray-600">
-                                Select the academic context once, then manage its assessments.
+                                {isAdmin
+                                    ? "Select the academic context once, then manage its assessments."
+                                    : "Select your class, subject and quarter, then manage assessments."}
                             </p>
                         </div>
 
@@ -923,91 +901,103 @@ export default function Assessments() {
                             </h2>
 
                             <p className="mt-1 text-sm text-gray-500">
-                                Complete these selections before creating an assessment.
+                                {isAdmin
+                                    ? "Complete these selections before creating an assessment."
+                                    : "Choose your assigned class, subject and quarter before creating an assessment."}
                             </p>
                         </div>
 
-                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-gray-700">
-                                    Academic Year
-                                </label>
+                        <div
+                            className={
+                                isAdmin
+                                    ? "grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+                                    : "grid gap-4 md:grid-cols-3"
+                            }
+                        >
+                            {isAdmin && (
+                                <>
+                                    <div>
+                                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                                            Academic Year
+                                        </label>
 
-                                <select
-                                    value={
-                                        academicYearId
-                                    }
-                                    onChange={
-                                        handleAcademicYearChange
-                                    }
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
-                                >
-                                    <option value="">
-                                        Select Academic Year
-                                    </option>
-
-                                    {academicYears.map(
-                                        (year) => (
-                                            <option
-                                                key={
-                                                    year.id
-                                                }
-                                                value={
-                                                    year.id
-                                                }
-                                            >
-                                                {
-                                                    year.name
-                                                }
-
-                                                {year.isCurrent
-                                                    ? " • Current"
-                                                    : ""}
+                                        <select
+                                            value={
+                                                academicYearId
+                                            }
+                                            onChange={
+                                                handleAcademicYearChange
+                                            }
+                                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                                        >
+                                            <option value="">
+                                                Select Academic Year
                                             </option>
-                                        )
-                                    )}
-                                </select>
-                            </div>
 
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-gray-700">
-                                    Term
-                                </label>
+                                            {academicYears.map(
+                                                (year) => (
+                                                    <option
+                                                        key={
+                                                            year.id
+                                                        }
+                                                        value={
+                                                            year.id
+                                                        }
+                                                    >
+                                                        {
+                                                            year.name
+                                                        }
 
-                                <select
-                                    value={
-                                        termId
-                                    }
-                                    onChange={
-                                        handleTermChange
-                                    }
-                                    disabled={
-                                        !academicYearId
-                                    }
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 disabled:bg-gray-100"
-                                >
-                                    <option value="">
-                                        Select Term
-                                    </option>
+                                                        {year.isCurrent
+                                                            ? " • Current"
+                                                            : ""}
+                                                    </option>
+                                                )
+                                            )}
+                                        </select>
+                                    </div>
 
-                                    {terms.map(
-                                        (term) => (
-                                            <option
-                                                key={
-                                                    term.id
-                                                }
-                                                value={
-                                                    term.id
-                                                }
-                                            >
-                                                {
-                                                    term.name
-                                                }
+                                    <div>
+                                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                                            Term
+                                        </label>
+
+                                        <select
+                                            value={
+                                                termId
+                                            }
+                                            onChange={
+                                                handleTermChange
+                                            }
+                                            disabled={
+                                                !academicYearId
+                                            }
+                                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 disabled:bg-gray-100"
+                                        >
+                                            <option value="">
+                                                Select Term
                                             </option>
-                                        )
-                                    )}
-                                </select>
-                            </div>
+
+                                            {terms.map(
+                                                (term) => (
+                                                    <option
+                                                        key={
+                                                            term.id
+                                                        }
+                                                        value={
+                                                            term.id
+                                                        }
+                                                    >
+                                                        {
+                                                            term.name
+                                                        }
+                                                    </option>
+                                                )
+                                            )}
+                                        </select>
+                                    </div>
+                                </>
+                            )}
 
                             <div>
                                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -1139,30 +1129,43 @@ export default function Assessments() {
                         {contextComplete && (
                             <div className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
                                 Context ready:{" "}
-                                <strong>
-                                    {
-                                        selectedAcademicYear?.name
-                                    }
-                                </strong>
-                                {" • "}
-                                <strong>
-                                    {
-                                        selectedTerm?.name
-                                    }
-                                </strong>
-                                {" • "}
+
+                                {isAdmin && (
+                                    <>
+                                        <strong>
+                                            {
+                                                selectedAcademicYear?.name
+                                            }
+                                        </strong>
+
+                                        {" • "}
+
+                                        <strong>
+                                            {
+                                                selectedTerm?.name
+                                            }
+                                        </strong>
+
+                                        {" • "}
+                                    </>
+                                )}
+
                                 <strong>
                                     {
                                         selectedClass?.name
                                     }
                                 </strong>
+
                                 {" • "}
+
                                 <strong>
                                     {
                                         selectedSubject?.name
                                     }
                                 </strong>
+
                                 {" • "}
+
                                 <strong>
                                     {
                                         QUARTER_LABELS[
@@ -1249,7 +1252,9 @@ export default function Assessments() {
                             </h3>
 
                             <p className="mt-2 text-sm text-gray-500">
-                                Choose Academic Year, Term, Class, Subject and Quarter to view or create assessments.
+                                {isAdmin
+                                    ? "Choose Academic Year, Term, Class, Subject and Quarter to view or create assessments."
+                                    : "Choose Class, Subject and Quarter to view or create assessments."}
                             </p>
                         </div>
                     )}

@@ -1,19 +1,17 @@
 /**
  * Score Context Filters Component
  *
- * This component establishes the academic context for score entry.
- *
- * Academic Year, Term, Class and Subject come from their own
- * authoritative API resources.
- *
- * Only the final Assessment selector depends on existing assessments.
- *
- * This prevents terms/classes from disappearing simply because
- * an assessment has not been created for them yet.
+ * Establishes the score-entry context while keeping Academic Year and Term
+ * administrative controls hidden from Teachers. Teachers still use the
+ * current Academic Year and current Term internally through the parent page.
  */
 
+import {
+    useAuth,
+} from "../../hooks/useAuth.js";
 
-// Displays the cascading academic selectors used to locate a score sheet.
+
+// Displays the cascading selectors used to locate a score sheet.
 export default function ScoreContextFilters({
     academicYears,
     terms,
@@ -40,6 +38,14 @@ export default function ScoreContextFilters({
 
     disabled,
 }) {
+    const {
+        user,
+    } = useAuth();
+
+    const isAdmin =
+        user?.role ===
+        "ADMIN";
+
     return (
         <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
             <div className="mb-5">
@@ -48,117 +54,129 @@ export default function ScoreContextFilters({
                 </h3>
 
                 <p className="mt-1 text-sm text-gray-500">
-                    Select the academic period and assessment you want to score.
+                    {isAdmin
+                        ? "Select the academic period and assessment you want to score."
+                        : "Select the class, subject and assessment you want to score."}
                 </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                <div>
-                    <label
-                        htmlFor="scoreAcademicYear"
-                        className="mb-2 block text-sm font-medium text-gray-700"
-                    >
-                        Academic Year
-                    </label>
+            <div
+                className={
+                    isAdmin
+                        ? "grid gap-4 md:grid-cols-2 xl:grid-cols-5"
+                        : "grid gap-4 md:grid-cols-3"
+                }
+            >
+                {isAdmin && (
+                    <>
+                        <div>
+                            <label
+                                htmlFor="scoreAcademicYear"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                Academic Year
+                            </label>
 
-                    <select
-                        id="scoreAcademicYear"
-                        value={
-                            academicYearId
-                        }
-                        onChange={
-                            onAcademicYearChange
-                        }
-                        disabled={
-                            loadingContext ||
-                            disabled
-                        }
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5"
-                    >
-                        <option value="">
-                            Select year
-                        </option>
-
-                        {academicYears.map(
-                            (year) => (
-                                <option
-                                    key={
-                                        year.id
-                                    }
-                                    value={
-                                        year.id
-                                    }
-                                >
-                                    {year.name}
-
-                                    {year.isCurrent
-                                        ? " • Current"
-                                        : ""}
-
-                                    {year.status ===
-                                    "ARCHIVED"
-                                        ? " • Archived"
-                                        : ""}
+                            <select
+                                id="scoreAcademicYear"
+                                value={
+                                    academicYearId
+                                }
+                                onChange={
+                                    onAcademicYearChange
+                                }
+                                disabled={
+                                    loadingContext ||
+                                    disabled
+                                }
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5"
+                            >
+                                <option value="">
+                                    Select year
                                 </option>
-                            )
-                        )}
-                    </select>
-                </div>
 
-                <div>
-                    <label
-                        htmlFor="scoreTerm"
-                        className="mb-2 block text-sm font-medium text-gray-700"
-                    >
-                        Term
-                    </label>
+                                {academicYears.map(
+                                    (year) => (
+                                        <option
+                                            key={
+                                                year.id
+                                            }
+                                            value={
+                                                year.id
+                                            }
+                                        >
+                                            {year.name}
 
-                    <select
-                        id="scoreTerm"
-                        value={
-                            termId
-                        }
-                        onChange={
-                            onTermChange
-                        }
-                        disabled={
-                            !academicYearId ||
-                            loadingTerms ||
-                            disabled
-                        }
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 disabled:bg-gray-100"
-                    >
-                        <option value="">
-                            {loadingTerms
-                                ? "Loading terms..."
-                                : "Select term"}
-                        </option>
+                                            {year.isCurrent
+                                                ? " • Current"
+                                                : ""}
 
-                        {terms.map(
-                            (term) => (
-                                <option
-                                    key={
-                                        term.id
-                                    }
-                                    value={
-                                        term.id
-                                    }
-                                >
-                                    {term.name}
+                                            {year.status ===
+                                            "ARCHIVED"
+                                                ? " • Archived"
+                                                : ""}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
 
-                                    {term.isCurrent
-                                        ? " • Current"
-                                        : ""}
+                        <div>
+                            <label
+                                htmlFor="scoreTerm"
+                                className="mb-2 block text-sm font-medium text-gray-700"
+                            >
+                                Term
+                            </label>
 
-                                    {term.status ===
-                                    "ARCHIVED"
-                                        ? " • Archived"
-                                        : ""}
+                            <select
+                                id="scoreTerm"
+                                value={
+                                    termId
+                                }
+                                onChange={
+                                    onTermChange
+                                }
+                                disabled={
+                                    !academicYearId ||
+                                    loadingTerms ||
+                                    disabled
+                                }
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 disabled:bg-gray-100"
+                            >
+                                <option value="">
+                                    {loadingTerms
+                                        ? "Loading terms..."
+                                        : "Select term"}
                                 </option>
-                            )
-                        )}
-                    </select>
-                </div>
+
+                                {terms.map(
+                                    (term) => (
+                                        <option
+                                            key={
+                                                term.id
+                                            }
+                                            value={
+                                                term.id
+                                            }
+                                        >
+                                            {term.name}
+
+                                            {term.isCurrent
+                                                ? " • Current"
+                                                : ""}
+
+                                            {term.status ===
+                                            "ARCHIVED"
+                                                ? " • Archived"
+                                                : ""}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
+                    </>
+                )}
 
                 <div>
                     <label
@@ -299,7 +317,9 @@ export default function ScoreContextFilters({
                                     {
                                         assessment.name
                                     }
+
                                     {" • "}
+
                                     {
                                         assessment.maxScore
                                     }{" "}

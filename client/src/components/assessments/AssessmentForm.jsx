@@ -1,27 +1,18 @@
 /**
  * Assessment Form Component
  *
- * Creates and edits Assessment records inside an already-selected
- * academic context.
- *
- * The parent Assessment page owns:
- * - Academic Year
- * - Term
- * - Class
- * - Subject
- * - Quarter
- *
- * This avoids repeating academic-context dropdowns inside the form.
- *
- * The form only manages:
- * - Assessment name
- * - Assessment type
- * - Maximum score
+ * Creates and edits Assessment records inside an already-selected context.
+ * Academic Year and Term remain part of the internal context, but they are
+ * only displayed to Admin users. Teachers only see Class, Subject and Quarter.
  */
 
 import {
     useState,
 } from "react";
+
+import {
+    useAuth,
+} from "../../hooks/useAuth.js";
 
 
 const ASSESSMENT_TYPES = [
@@ -54,6 +45,14 @@ export default function AssessmentForm({
     onSubmit,
     onCancel,
 }) {
+    const {
+        user,
+    } = useAuth();
+
+    const isAdmin =
+        user?.role ===
+        "ADMIN";
+
     const editing =
         Boolean(
             assessment
@@ -156,39 +155,49 @@ export default function AssessmentForm({
                 <p className="mt-1 text-sm text-gray-500">
                     {editing
                         ? "Update the assessment details below."
-                        : "Create an assessment for the selected academic context."}
+                        : "Create an assessment for the selected context."}
                 </p>
             </div>
 
             <div className="mb-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Academic Context
+                    Assessment Context
                 </p>
 
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                    <div>
-                        <p className="text-xs text-gray-500">
-                            Academic Year
-                        </p>
+                <div
+                    className={
+                        isAdmin
+                            ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+                            : "grid gap-3 sm:grid-cols-3"
+                    }
+                >
+                    {isAdmin && (
+                        <>
+                            <div>
+                                <p className="text-xs text-gray-500">
+                                    Academic Year
+                                </p>
 
-                        <p className="mt-1 text-sm font-semibold text-gray-900">
-                            {
-                                context.academicYearName
-                            }
-                        </p>
-                    </div>
+                                <p className="mt-1 text-sm font-semibold text-gray-900">
+                                    {
+                                        context.academicYearName
+                                    }
+                                </p>
+                            </div>
 
-                    <div>
-                        <p className="text-xs text-gray-500">
-                            Term
-                        </p>
+                            <div>
+                                <p className="text-xs text-gray-500">
+                                    Term
+                                </p>
 
-                        <p className="mt-1 text-sm font-semibold text-gray-900">
-                            {
-                                context.termName
-                            }
-                        </p>
-                    </div>
+                                <p className="mt-1 text-sm font-semibold text-gray-900">
+                                    {
+                                        context.termName
+                                    }
+                                </p>
+                            </div>
+                        </>
+                    )}
 
                     <div>
                         <p className="text-xs text-gray-500">

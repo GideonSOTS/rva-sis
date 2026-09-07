@@ -1,11 +1,14 @@
 /**
  * Assessment Table Component
  *
- * Displays Assessment records and administrative actions.
- *
- * Assessments can currently be edited or archived.
- * There is no restore endpoint in the backend yet.
+ * Displays Assessment records and available actions. Academic Year and Term
+ * details remain visible to Admins, while Teachers only see the Class-level
+ * context they need for their assigned work.
  */
+
+import {
+    useAuth,
+} from "../../hooks/useAuth.js";
 
 
 // Converts backend Assessment type values into readable labels.
@@ -59,6 +62,14 @@ export default function AssessmentTable({
     onEdit,
     onArchive,
 }) {
+    const {
+        user,
+    } = useAuth();
+
+    const isAdmin =
+        user?.role ===
+        "ADMIN";
+
     if (
         assessments.length ===
         0
@@ -70,7 +81,7 @@ export default function AssessmentTable({
                 </h3>
 
                 <p className="mt-2 text-sm text-gray-500">
-                    No assessments match the selected academic context.
+                    No assessments match the selected context.
                 </p>
             </div>
         );
@@ -87,7 +98,7 @@ export default function AssessmentTable({
                             </th>
 
                             <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
-                                Academic Context
+                                Class Context
                             </th>
 
                             <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
@@ -149,22 +160,26 @@ export default function AssessmentTable({
                                             }
                                         </p>
 
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            {
-                                                assessment
-                                                    .term
-                                                    ?.name ??
-                                                "—"
-                                            }
-                                            {" • "}
-                                            {
-                                                assessment
-                                                    .term
-                                                    ?.academicYear
-                                                    ?.name ??
-                                                "—"
-                                            }
-                                        </p>
+                                        {isAdmin && (
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                {
+                                                    assessment
+                                                        .term
+                                                        ?.name ??
+                                                    "—"
+                                                }
+
+                                                {" • "}
+
+                                                {
+                                                    assessment
+                                                        .term
+                                                        ?.academicYear
+                                                        ?.name ??
+                                                    "—"
+                                                }
+                                            </p>
+                                        )}
                                     </td>
 
                                     <td className="px-4 py-4 text-sm">

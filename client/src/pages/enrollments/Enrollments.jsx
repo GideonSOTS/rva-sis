@@ -1,20 +1,14 @@
 /**
  * Enrollments Management Page
  *
- * Manages Student placement inside an academic period.
+ * Manages Student placement and Enrollment viewing inside an academic period.
  *
- * Workflow:
+ * Admins can choose Academic Year, Term and Class and can manage Enrollment
+ * records. Teachers do not see Academic Year or Term; the page keeps the
+ * current period internally and only exposes their assigned Class context.
  *
- * Academic Year
- *       ↓
- * Term
- *       ↓
- * Class
- *       ↓
- * Student Enrollment
- *
- * The academic context is selected once at page level.
- * The Enrollment form only asks for the Student.
+ * The Enrollment form remains Admin-only and only asks for the Student
+ * because the page already owns the full academic context.
  */
 
 import {
@@ -495,7 +489,9 @@ export default function Enrollments() {
             !contextComplete
         ) {
             setError(
-                "Select Academic Year, Term and Class first."
+                canManage
+                    ? "Select Academic Year, Term and Class first."
+                    : "Select Class first."
             );
 
             return;
@@ -648,7 +644,9 @@ export default function Enrollments() {
                             </h1>
 
                             <p className="mt-1 text-sm text-gray-600">
-                                Place Students into Classes for each Academic Year and Term.
+                                {canManage
+                                    ? "Place Students into Classes for each Academic Year and Term."
+                                    : "View Students in your assigned Class."}
                             </p>
                         </div>
 
@@ -670,87 +668,97 @@ export default function Enrollments() {
                     </header>
 
                     <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                        <div className="grid gap-4 md:grid-cols-3">
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-gray-700">
-                                    Academic Year
-                                </label>
+                        <div
+                            className={
+                                canManage
+                                    ? "grid gap-4 md:grid-cols-3"
+                                    : "grid gap-4"
+                            }
+                        >
+                            {canManage && (
+                                <>
+                                    <div>
+                                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                                            Academic Year
+                                        </label>
 
-                                <select
-                                    value={
-                                        academicYearId
-                                    }
-                                    onChange={
-                                        handleAcademicYearChange
-                                    }
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
-                                >
-                                    <option value="">
-                                        Select Academic Year
-                                    </option>
-
-                                    {academicYears.map(
-                                        (year) => (
-                                            <option
-                                                key={
-                                                    year.id
-                                                }
-                                                value={
-                                                    year.id
-                                                }
-                                            >
-                                                {
-                                                    year.name
-                                                }
-
-                                                {year.isCurrent
-                                                    ? " • Current"
-                                                    : ""}
+                                        <select
+                                            value={
+                                                academicYearId
+                                            }
+                                            onChange={
+                                                handleAcademicYearChange
+                                            }
+                                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5"
+                                        >
+                                            <option value="">
+                                                Select Academic Year
                                             </option>
-                                        )
-                                    )}
-                                </select>
-                            </div>
 
-                            <div>
-                                <label className="mb-2 block text-sm font-medium text-gray-700">
-                                    Term
-                                </label>
+                                            {academicYears.map(
+                                                (year) => (
+                                                    <option
+                                                        key={
+                                                            year.id
+                                                        }
+                                                        value={
+                                                            year.id
+                                                        }
+                                                    >
+                                                        {
+                                                            year.name
+                                                        }
 
-                                <select
-                                    value={
-                                        termId
-                                    }
-                                    onChange={
-                                        handleTermChange
-                                    }
-                                    disabled={
-                                        !academicYearId
-                                    }
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 disabled:bg-gray-100"
-                                >
-                                    <option value="">
-                                        Select Term
-                                    </option>
+                                                        {year.isCurrent
+                                                            ? " • Current"
+                                                            : ""}
+                                                    </option>
+                                                )
+                                            )}
+                                        </select>
+                                    </div>
 
-                                    {terms.map(
-                                        (term) => (
-                                            <option
-                                                key={
-                                                    term.id
-                                                }
-                                                value={
-                                                    term.id
-                                                }
-                                            >
-                                                {
-                                                    term.name
-                                                }
+                                    <div>
+                                        <label className="mb-2 block text-sm font-medium text-gray-700">
+                                            Term
+                                        </label>
+
+                                        <select
+                                            value={
+                                                termId
+                                            }
+                                            onChange={
+                                                handleTermChange
+                                            }
+                                            disabled={
+                                                !academicYearId
+                                            }
+                                            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 disabled:bg-gray-100"
+                                        >
+                                            <option value="">
+                                                Select Term
                                             </option>
-                                        )
-                                    )}
-                                </select>
-                            </div>
+
+                                            {terms.map(
+                                                (term) => (
+                                                    <option
+                                                        key={
+                                                            term.id
+                                                        }
+                                                        value={
+                                                            term.id
+                                                        }
+                                                    >
+                                                        {
+                                                            term.name
+                                                        }
+                                                    </option>
+                                                )
+                                            )}
+                                        </select>
+                                    </div>
+                                </>
+                            )}
 
                             <div>
                                 <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -798,18 +806,27 @@ export default function Enrollments() {
                         {contextComplete && (
                             <div className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
                                 Enrollment context ready:{" "}
-                                <strong>
-                                    {
-                                        selectedAcademicYear?.name
-                                    }
-                                </strong>
-                                {" • "}
-                                <strong>
-                                    {
-                                        selectedTerm?.name
-                                    }
-                                </strong>
-                                {" • "}
+
+                                {canManage && (
+                                    <>
+                                        <strong>
+                                            {
+                                                selectedAcademicYear?.name
+                                            }
+                                        </strong>
+
+                                        {" • "}
+
+                                        <strong>
+                                            {
+                                                selectedTerm?.name
+                                            }
+                                        </strong>
+
+                                        {" • "}
+                                    </>
+                                )}
+
                                 <strong>
                                     {
                                         selectedClass?.name
@@ -893,7 +910,9 @@ export default function Enrollments() {
                             </h3>
 
                             <p className="mt-2 text-sm text-gray-500">
-                                Choose Academic Year, Term and Class to view or enroll Students.
+                                {canManage
+                                    ? "Choose Academic Year, Term and Class to view or enroll Students."
+                                    : "Choose your assigned Class to view Students."}
                             </p>
                         </div>
                     )}
