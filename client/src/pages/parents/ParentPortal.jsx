@@ -1,15 +1,16 @@
 /**
  * Parent Portal
  *
- * Displays the authenticated parent's profile
- * and students linked through StudentParent.
+ * Displays the authenticated Parent's profile, linked children and each
+ * child's current school Attendance status for today.
  *
- * It does not use administrator or teacher-only
- * student endpoints.
+ * Parents have read-only access. Attendance information is provided through
+ * a Parent-specific backend endpoint and cannot be modified from this page.
  */
 
 import {
     useEffect,
+    useMemo,
     useState,
 } from "react";
 
@@ -25,8 +26,12 @@ import {
     getMyStudents,
 } from "../../api/parents.api.js";
 
+import {
+    getMyChildrenAttendanceToday,
+} from "../../api/attendance.api.js";
 
-// Builds the student's full display name.
+
+// Builds the Student's full display name.
 function getStudentName(
     student
 ) {
@@ -35,32 +40,131 @@ function getStudentName(
         student?.middleName,
         student?.lastName,
     ]
-        .filter(Boolean)
-        .join(" ");
+        .filter(
+            Boolean
+        )
+        .join(
+            " "
+        );
 }
 
 
-// Converts a value such as MALE into Male.
+// Converts values such as MALE into Male.
 function formatText(
     value
 ) {
-    if (!value) {
+    if (
+        !value
+    ) {
         return "—";
     }
 
     const text =
-        String(value)
-            .toLowerCase();
+        String(
+            value
+        ).toLowerCase();
 
     return (
-        text.charAt(0)
+        text
+            .charAt(
+                0
+            )
             .toUpperCase() +
-        text.slice(1)
+        text.slice(
+            1
+        )
     );
 }
 
 
-// Displays the authenticated parent's portal.
+// Formats an Attendance checkpoint timestamp.
+function formatAttendanceTime(
+    value
+) {
+    if (
+        !value
+    ) {
+        return "";
+    }
+
+    return new Date(
+        value
+    ).toLocaleTimeString(
+        [],
+        {
+            hour:
+                "numeric",
+
+            minute:
+                "2-digit",
+        }
+    );
+}
+
+
+// Returns the Parent-facing Attendance description.
+function getParentAttendanceText(
+    status
+) {
+    if (
+        status?.code ===
+        "LEFT"
+    ) {
+        return `Left • ${formatAttendanceTime(
+            status.timestamp
+        )}`;
+    }
+
+    if (
+        status?.code ===
+        "IN_CLASS"
+    ) {
+        return "In class";
+    }
+
+    if (
+        status?.code ===
+        "ARRIVED"
+    ) {
+        return `Arrived • ${formatAttendanceTime(
+            status.timestamp
+        )}`;
+    }
+
+    return "Not yet recorded";
+}
+
+
+// Returns visual styling for a child's current Attendance state.
+function getParentAttendanceClass(
+    code
+) {
+    if (
+        code ===
+        "IN_CLASS"
+    ) {
+        return "border-emerald-200 bg-emerald-50 text-emerald-700";
+    }
+
+    if (
+        code ===
+        "ARRIVED"
+    ) {
+        return "border-blue-200 bg-blue-50 text-blue-700";
+    }
+
+    if (
+        code ===
+        "LEFT"
+    ) {
+        return "border-slate-200 bg-slate-100 text-slate-700";
+    }
+
+    return "border-amber-200 bg-amber-50 text-amber-700";
+}
+
+
+// Displays the authenticated Parent's profile, children and Attendance.
 export default function ParentPortal() {
     const {
         user,
@@ -77,6 +181,11 @@ export default function ParentPortal() {
     ] = useState([]);
 
     const [
+        attendance,
+        setAttendance,
+    ] = useState([]);
+
+    const [
         loading,
         setLoading,
     ] = useState(true);
@@ -87,23 +196,51 @@ export default function ParentPortal() {
     ] = useState("");
 
 
+    const attendanceByStudentId =
+        useMemo(() => {
+            const map =
+                new Map();
+
+            for (
+                const item of attendance
+            ) {
+                map.set(
+                    Number(
+                        item.studentId
+                    ),
+                    item
+                );
+            }
+
+            return map;
+        }, [
+            attendance,
+        ]);
+
+
     useEffect(() => {
         let cancelled =
             false;
 
 
-        // Loads the parent's profile and linked students.
+        // Loads Parent profile, linked Students and today's Attendance together.
         async function loadPortal() {
             const [
                 profileResult,
                 studentsResult,
+                attendanceResult,
             ] =
                 await Promise.allSettled([
                     getMyParentProfile(),
+
                     getMyStudents(),
+
+                    getMyChildrenAttendanceToday(),
                 ]);
 
-            if (cancelled) {
+            if (
+                cancelled
+            ) {
                 return;
             }
 
@@ -141,7 +278,22 @@ export default function ParentPortal() {
             }
 
 
-            setLoading(false);
+            if (
+                attendanceResult.status ===
+                "fulfilled"
+            ) {
+                setAttendance(
+                    attendanceResult
+                        .value
+                        ?.attendance ??
+                    []
+                );
+            }
+
+
+            setLoading(
+                false
+            );
         }
 
 
@@ -173,7 +325,7 @@ export default function ParentPortal() {
                         </h1>
 
                         <p className="mt-1 text-sm text-slate-500">
-                            View your profile and children linked to your account.
+                            View your profile, children and today's school attendance.
                         </p>
                     </header>
 
@@ -183,7 +335,9 @@ export default function ParentPortal() {
                             role="alert"
                             className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
                         >
-                            {error}
+                            {
+                                error
+                            }
                         </div>
                     )}
 
@@ -208,7 +362,8 @@ export default function ParentPortal() {
                                         </p>
 
                                         <h2 className="mt-2 text-lg font-semibold text-slate-900">
-                                            {user?.name || "Parent"}
+                                            {user?.name ||
+                                                "Parent"}
                                         </h2>
 
                                         <p className="mt-1 text-sm text-slate-500">
@@ -229,7 +384,8 @@ export default function ParentPortal() {
                                         </dt>
 
                                         <dd className="mt-1 text-sm font-medium text-slate-800">
-                                            {user?.email || "—"}
+                                            {user?.email ||
+                                                "—"}
                                         </dd>
                                     </div>
 
@@ -272,12 +428,14 @@ export default function ParentPortal() {
                                         </h2>
 
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Children officially linked to your parent account.
+                                            Today's status updates automatically as school Attendance is recorded.
                                         </p>
                                     </div>
 
                                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-700 shadow-sm">
-                                        {students.length}
+                                        {
+                                            students.length
+                                        }
                                     </span>
                                 </div>
 
@@ -306,6 +464,19 @@ export default function ParentPortal() {
                                                 const student =
                                                     relationship.student;
 
+                                                const todayAttendance =
+                                                    attendanceByStudentId.get(
+                                                        Number(
+                                                            student?.id
+                                                        )
+                                                    );
+
+                                                const attendanceCode =
+                                                    todayAttendance
+                                                        ?.currentStatus
+                                                        ?.code ??
+                                                    "NOT_RECORDED";
+
                                                 return (
                                                     <article
                                                         key={
@@ -327,9 +498,11 @@ export default function ParentPortal() {
 
                                                                 <div className="min-w-0">
                                                                     <h3 className="truncate text-base font-semibold text-slate-900">
-                                                                        {getStudentName(
-                                                                            student
-                                                                        )}
+                                                                        {
+                                                                            getStudentName(
+                                                                                student
+                                                                            )
+                                                                        }
                                                                     </h3>
 
                                                                     <p className="mt-1 text-xs text-slate-500">
@@ -345,6 +518,43 @@ export default function ParentPortal() {
                                                                 <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
                                                                     Primary
                                                                 </span>
+                                                            )}
+                                                        </div>
+
+
+                                                        <div
+                                                            className={[
+                                                                "mt-5 rounded-xl border px-4 py-3",
+                                                                getParentAttendanceClass(
+                                                                    attendanceCode
+                                                                ),
+                                                            ].join(
+                                                                " "
+                                                            )}
+                                                        >
+                                                            <p className="text-xs font-semibold uppercase tracking-wide opacity-70">
+                                                                Today's Attendance
+                                                            </p>
+
+                                                            <p className="mt-1 text-base font-semibold">
+                                                                {
+                                                                    getParentAttendanceText(
+                                                                        todayAttendance
+                                                                            ?.currentStatus
+                                                                    )
+                                                                }
+                                                            </p>
+
+                                                            {todayAttendance
+                                                                ?.class
+                                                                ?.name && (
+                                                                <p className="mt-1 text-xs opacity-75">
+                                                                    {
+                                                                        todayAttendance
+                                                                            .class
+                                                                            .name
+                                                                    }
+                                                                </p>
                                                             )}
                                                         </div>
 
@@ -368,22 +578,26 @@ export default function ParentPortal() {
                                                                 </dt>
 
                                                                 <dd className="mt-1 text-sm font-medium text-slate-700">
-                                                                    {formatText(
-                                                                        student?.gender
-                                                                    )}
+                                                                    {
+                                                                        formatText(
+                                                                            student?.gender
+                                                                        )
+                                                                    }
                                                                 </dd>
                                                             </div>
 
 
                                                             <div>
                                                                 <dt className="text-xs text-slate-400">
-                                                                    Status
+                                                                    Student Status
                                                                 </dt>
 
                                                                 <dd className="mt-1 text-sm font-medium text-slate-700">
-                                                                    {formatText(
-                                                                        student?.status
-                                                                    )}
+                                                                    {
+                                                                        formatText(
+                                                                            student?.status
+                                                                        )
+                                                                    }
                                                                 </dd>
                                                             </div>
 
