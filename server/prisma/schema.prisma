@@ -238,18 +238,38 @@ model Enrollment {
 }
 
 model Attendance {
-  id           Int              @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   enrollmentId Int
   date         DateTime
-  status       AttendanceStatus
-  remarks      String?
 
-  enrollment Enrollment @relation(fields: [enrollmentId], references: [id])
+  // Legacy field retained so historical attendance records remain valid.
+  status AttendanceStatus?
+
+  // School-entry checkpoint.
+  arrivedAt       DateTime?
+  arrivedByUserId Int?
+  arrivalSource   String?
+
+  // Classroom checkpoint.
+  inClassAt       DateTime?
+  inClassByUserId Int?
+  classSource     String?
+
+  // School-exit checkpoint.
+  leftAt          DateTime?
+  leftByUserId    Int?
+  departureSource String?
+
+  remarks String?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([enrollmentId, date])
+  @@index([date])
+  @@index([enrollmentId])
 }
 
 model Assessment {

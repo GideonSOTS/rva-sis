@@ -1,82 +1,25 @@
-import { z } from "zod";
+/**
+ * Attendance Validation
+ *
+ * Validates Attendance API query parameters.
+ *
+ * Daily checkpoint endpoints do not accept timestamps from the browser.
+ * The server generates timestamps itself so users cannot falsify the
+ * recorded arrival, classroom or departure time through the client.
+ */
 
-export const createAttendanceSchema = z.object({
-    enrollmentId: z.coerce
-        .number()
-        .int()
-        .positive(),
+import {
+    z,
+} from "zod";
 
-    date: z.coerce.date(),
 
-    status: z.enum([
-        "PRESENT",
-        "ABSENT",
-        "LATE",
-        "EXCUSED",
-    ]),
-
-    remarks: z
-        .string()
-        .trim()
-        .optional(),
-});
-
-export const updateAttendanceSchema = z.object({
-    status: z.enum([
-        "PRESENT",
-        "ABSENT",
-        "LATE",
-        "EXCUSED",
-    ]),
-
-    remarks: z
-        .string()
-        .trim()
-        .optional(),
-});
-
-const attendanceRecordSchema = z.object({
-    enrollmentId: z.coerce
-        .number()
-        .int()
-        .positive(),
-
-    status: z.enum([
-        "PRESENT",
-        "ABSENT",
-        "LATE",
-        "EXCUSED",
-    ]),
-
-    remarks: z
-        .string()
-        .trim()
-        .optional(),
-});
-
-export const createBulkAttendanceSchema = z.object({
-    date: z.coerce.date(),
-
-    records: z.array(attendanceRecordSchema)
-        .min(1),
-}).superRefine((data, ctx) => {
-    const enrollmentIds =
-        data.records.map(
-            (record) => record.enrollmentId
-        );
-
-    const uniqueEnrollmentIds =
-        new Set(enrollmentIds);
-
-    if (
-        uniqueEnrollmentIds.size !==
-        enrollmentIds.length
-    ) {
-        ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message:
-                "Duplicate enrollment IDs are not allowed.",
-            path: ["records"],
-        });
-    }
-});
+// Validates optional Class filtering on the daily Attendance roster.
+export const attendanceRosterQuerySchema =
+    z.object({
+        classId:
+            z.coerce
+                .number()
+                .int()
+                .positive()
+                .optional(),
+    });

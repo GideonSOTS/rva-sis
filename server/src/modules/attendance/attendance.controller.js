@@ -1,55 +1,68 @@
+/**
+ * Attendance Controller
+ *
+ * Handles HTTP requests for today's Attendance workflow.
+ *
+ * It validates IDs and query parameters, forwards the authenticated user
+ * to the service layer, and returns clean JSON responses.
+ */
+
 import {
-    createAttendanceService,
-    createBulkAttendanceService,
-    getAttendanceByIdService,
-    updateAttendanceService,
+    getMyChildrenAttendanceService,
+    getTodayAttendanceService,
+    recordArrivalService,
+    recordDepartureService,
+    recordInClassService,
 } from "./attendance.service.js";
 
 import {
-    createAttendanceSchema,
-    createBulkAttendanceSchema,
-    updateAttendanceSchema,
+    attendanceRosterQuerySchema,
 } from "./attendance.validation.js";
 
-export async function createAttendance(req, res, next) {
-    const validationResult =
-        createAttendanceSchema.safeParse(req.body);
 
-    if (!validationResult.success) {
-        return res.status(400).json({
-            message: "Validation failed.",
-            errors: validationResult.error.flatten(),
-        });
+// Parses and validates a positive Enrollment ID from a route parameter.
+function parseEnrollmentId(
+    value
+) {
+    const enrollmentId =
+        Number(
+            value
+        );
+
+    if (
+        !Number.isInteger(
+            enrollmentId
+        ) ||
+        enrollmentId <=
+            0
+    ) {
+        return null;
     }
 
-    try {
-        const attendance =
-            await createAttendanceService(
-                validationResult.data
-            );
-
-        return res.status(201).json({
-            message: "Attendance recorded successfully.",
-            attendance,
-        });
-    } catch (error) {
-        next(error);
-    }
+    return enrollmentId;
 }
 
-export async function createBulkAttendance(
+
+// Returns today's Attendance roster for an Admin or Teacher.
+export async function getTodayAttendance(
     req,
     res,
     next
 ) {
     const validationResult =
-        createBulkAttendanceSchema.safeParse(
-            req.body
+        attendanceRosterQuerySchema.safeParse(
+            req.query
         );
 
-    if (!validationResult.success) {
-        return res.status(400).json({
-            message: "Validation failed.",
+    if (
+        !validationResult.success
+    ) {
+        return res.status(
+            400
+        ).json({
+            message:
+                "Validation failed.",
+
             errors:
                 validationResult.error.flatten(),
         });
@@ -57,72 +70,203 @@ export async function createBulkAttendance(
 
     try {
         const result =
-            await createBulkAttendanceService(
-                validationResult.data
-            );
+            await getTodayAttendanceService({
+                user:
+                    req.user,
 
-        return res.status(201).json({
+                classId:
+                    validationResult
+                        .data
+                        .classId,
+            });
+
+        return res.status(
+            200
+        ).json(
+            result
+        );
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
+    }
+}
+
+
+// Records the ARRIVED checkpoint for a Student.
+export async function recordArrival(
+    req,
+    res,
+    next
+) {
+    const enrollmentId =
+        parseEnrollmentId(
+            req.params
+                .enrollmentId
+        );
+
+    if (
+        !enrollmentId
+    ) {
+        return res.status(
+            400
+        ).json({
             message:
-                "Attendance recorded successfully.",
-            ...result,
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
-export async function getAttendanceById(req, res, next) {
-    const id = Number(req.params.id);
-
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            message: "Invalid attendance ID.",
+                "Invalid Enrollment ID.",
         });
     }
 
     try {
         const attendance =
-            await getAttendanceByIdService(id);
+            await recordArrivalService({
+                user:
+                    req.user,
 
-        return res.status(200).json({
+                enrollmentId,
+            });
+
+        return res.status(
+            200
+        ).json({
+            message:
+                "Student arrival recorded successfully.",
+
             attendance,
         });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
-export async function updateAttendance(req, res, next) {
-    const id = Number(req.params.id);
 
-    if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-            message: "Invalid attendance ID.",
-        });
-    }
+// Records the IN CLASS checkpoint for an assigned Teacher.
+export async function recordInClass(
+    req,
+    res,
+    next
+) {
+    const enrollmentId =
+        parseEnrollmentId(
+            req.params
+                .enrollmentId
+        );
 
-    const validationResult =
-        updateAttendanceSchema.safeParse(req.body);
-
-    if (!validationResult.success) {
-        return res.status(400).json({
-            message: "Validation failed.",
-            errors: validationResult.error.flatten(),
+    if (
+        !enrollmentId
+    ) {
+        return res.status(
+            400
+        ).json({
+            message:
+                "Invalid Enrollment ID.",
         });
     }
 
     try {
         const attendance =
-            await updateAttendanceService(
-                id,
-                validationResult.data
+            await recordInClassService({
+                user:
+                    req.user,
+
+                enrollmentId,
+            });
+
+        return res.status(
+            200
+        ).json({
+            message:
+                "Student marked In Class successfully.",
+
+            attendance,
+        });
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
+    }
+}
+
+
+// Records the LEFT checkpoint for a Student.
+export async function recordDeparture(
+    req,
+    res,
+    next
+) {
+    const enrollmentId =
+        parseEnrollmentId(
+            req.params
+                .enrollmentId
+        );
+
+    if (
+        !enrollmentId
+    ) {
+        return res.status(
+            400
+        ).json({
+            message:
+                "Invalid Enrollment ID.",
+        });
+    }
+
+    try {
+        const attendance =
+            await recordDepartureService({
+                user:
+                    req.user,
+
+                enrollmentId,
+            });
+
+        return res.status(
+            200
+        ).json({
+            message:
+                "Student departure recorded successfully.",
+
+            attendance,
+        });
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
+    }
+}
+
+
+// Returns today's Attendance state for all children linked to the Parent.
+export async function getMyChildrenAttendance(
+    req,
+    res,
+    next
+) {
+    try {
+        const attendance =
+            await getMyChildrenAttendanceService(
+                req.user.id
             );
 
-        return res.status(200).json({
-            message: "Attendance updated successfully.",
+        return res.status(
+            200
+        ).json({
             attendance,
         });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
