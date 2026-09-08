@@ -1,10 +1,8 @@
 /**
  * Attendance Controller
  *
- * Handles HTTP requests for today's Attendance workflow.
- *
- * It validates IDs and query parameters, forwards the authenticated user
- * to the service layer, and returns clean JSON responses.
+ * Handles HTTP requests for today's Attendance workflow and returns the
+ * current School Calendar state together with Attendance information.
  */
 
 import {
@@ -20,7 +18,7 @@ import {
 } from "./attendance.validation.js";
 
 
-// Parses and validates a positive Enrollment ID from a route parameter.
+// Parses a positive Enrollment ID.
 function parseEnrollmentId(
     value
 ) {
@@ -33,8 +31,7 @@ function parseEnrollmentId(
         !Number.isInteger(
             enrollmentId
         ) ||
-        enrollmentId <=
-            0
+        enrollmentId <= 0
     ) {
         return null;
     }
@@ -43,7 +40,7 @@ function parseEnrollmentId(
 }
 
 
-// Returns today's Attendance roster for an Admin or Teacher.
+// Returns today's Attendance roster.
 export async function getTodayAttendance(
     req,
     res,
@@ -75,9 +72,7 @@ export async function getTodayAttendance(
                     req.user,
 
                 classId:
-                    validationResult
-                        .data
-                        .classId,
+                    validationResult.data.classId,
             });
 
         return res.status(
@@ -95,7 +90,7 @@ export async function getTodayAttendance(
 }
 
 
-// Records the ARRIVED checkpoint for a Student.
+// Records ARRIVED.
 export async function recordArrival(
     req,
     res,
@@ -103,8 +98,7 @@ export async function recordArrival(
 ) {
     const enrollmentId =
         parseEnrollmentId(
-            req.params
-                .enrollmentId
+            req.params.enrollmentId
         );
 
     if (
@@ -145,7 +139,7 @@ export async function recordArrival(
 }
 
 
-// Records the IN CLASS checkpoint for an assigned Teacher.
+// Records IN CLASS.
 export async function recordInClass(
     req,
     res,
@@ -153,8 +147,7 @@ export async function recordInClass(
 ) {
     const enrollmentId =
         parseEnrollmentId(
-            req.params
-                .enrollmentId
+            req.params.enrollmentId
         );
 
     if (
@@ -195,7 +188,7 @@ export async function recordInClass(
 }
 
 
-// Records the LEFT checkpoint for a Student.
+// Records LEFT.
 export async function recordDeparture(
     req,
     res,
@@ -203,8 +196,7 @@ export async function recordDeparture(
 ) {
     const enrollmentId =
         parseEnrollmentId(
-            req.params
-                .enrollmentId
+            req.params.enrollmentId
         );
 
     if (
@@ -245,23 +237,23 @@ export async function recordDeparture(
 }
 
 
-// Returns today's Attendance state for all children linked to the Parent.
+// Returns today's School Calendar and Attendance state for a Parent.
 export async function getMyChildrenAttendance(
     req,
     res,
     next
 ) {
     try {
-        const attendance =
+        const result =
             await getMyChildrenAttendanceService(
                 req.user.id
             );
 
         return res.status(
             200
-        ).json({
-            attendance,
-        });
+        ).json(
+            result
+        );
     } catch (
         error
     ) {

@@ -1,7 +1,7 @@
 /**
  * Attendance Service
  *
- * Implements the school's daily attendance lifecycle.
+ * Implements the daily Attendance lifecycle with School Calendar awareness.
  *
  * ADMIN:
  * - sees all active students
@@ -9,14 +9,14 @@
  * - records LEFT
  *
  * TEACHER:
- * - sees only students in assigned Classes
- * - records IN CLASS only
+ * - sees assigned students only
+ * - records IN CLASS
  *
  * PARENT:
- * - reads today's status for linked children
+ * - reads today's Attendance state
  *
- * The design deliberately separates checkpoint source from checkpoint
- * meaning so biometric capture can later call the same business logic.
+ * All Attendance recording is blocked when the School Calendar indicates
+ * that school is closed.
  */
 
 import {
@@ -36,70 +36,13 @@ import {
     recordInClass,
 } from "./attendance.repository.js";
 
-
-const SCHOOL_TIME_ZONE =
-    "Africa/Lagos";
-
-
-// Builds a stable YYYY-MM-DD database key for today's Nigerian school date.
-function getSchoolDateKey(
-    now = new Date()
-) {
-    const parts =
-        new Intl.DateTimeFormat(
-            "en-CA",
-            {
-                timeZone:
-                    SCHOOL_TIME_ZONE,
-
-                year:
-                    "numeric",
-
-                month:
-                    "2-digit",
-
-                day:
-                    "2-digit",
-            }
-        ).formatToParts(
-            now
-        );
-
-    const values = {};
-
-    for (
-        const part of parts
-    ) {
-        if (
-            part.type !==
-            "literal"
-        ) {
-            values[
-                part.type
-            ] =
-                part.value;
-        }
-    }
-
-    return new Date(
-        Date.UTC(
-            Number(
-                values.year
-            ),
-
-            Number(
-                values.month
-            ) - 1,
-
-            Number(
-                values.day
-            )
-        )
-    );
-}
+import {
+    getTodaySchoolDateKey,
+    resolveSchoolDayService,
+} from "../school-calendar/school-calendar.service.js";
 
 
-// Resolves the current Academic Year and current Term used by Attendance.
+// Resolves the current Academic Year and Term.
 async function resolveCurrentAttendancePeriod() {
     const academicYear =
         await findCurrentAcademicYear();
@@ -134,7 +77,33 @@ async function resolveCurrentAttendancePeriod() {
 }
 
 
-// Creates the simple live status consumed by staff and Parent Portal.
+// Verifies that today is an active school day before any Attendance write.
+async function resolveOpenSchoolDay() {
+    const date =
+        getTodaySchoolDateKey();
+
+    const schoolDay =
+        await resolveSchoolDayService(
+            date
+        );
+
+    if (
+        !schoolDay.isSchoolDay
+    ) {
+        throw new AppError(
+            `Attendance cannot be recorded today because school is closed: ${schoolDay.title || "School Closed"}.`,
+            400
+        );
+    }
+
+    return {
+        date,
+        schoolDay,
+    };
+}
+
+
+// Builds the live Student Attendance status.
 function buildAttendanceStatus(
     attendance
 ) {
@@ -196,7 +165,7 @@ function buildAttendanceStatus(
 }
 
 
-// Ensures the Enrollment belongs to today's current academic period.
+// Ensures an Enrollment belongs to the current Attendance period.
 function ensureEnrollmentInCurrentPeriod(
     enrollment,
     academicYearId,
@@ -235,7 +204,7 @@ function ensureEnrollmentInCurrentPeriod(
 }
 
 
-// Ensures a Teacher may work with the supplied Enrollment.
+// Verifies that the Teacher is assigned to the Student's Class.
 async function ensureTeacherEnrollmentAccess({
     teacherId,
     enrollment,
@@ -265,7 +234,7 @@ async function ensureTeacherEnrollmentAccess({
 }
 
 
-// Converts a raw Enrollment roster row into the API's attendance-row shape.
+// Converts one Enrollment into an Attendance roster row.
 function buildRosterItem(
     enrollment
 ) {
@@ -295,19 +264,35 @@ function buildRosterItem(
 }
 
 
-// Returns today's Attendance roster based on the authenticated user's role.
+// Returns today's role-restricted Attendance roster.
 export async function getTodayAttendanceService({
     user,
     classId,
 }) {
+    const date =
+        getTodaySchoolDateKey();
+
+    const schoolDay =
+        await resolveSchoolDayService(
+            date
+        );
+
+    if (
+        !schoolDay.isSchoolDay
+    ) {
+        return {
+            date,
+            schoolDay,
+            classes: [],
+            records: [],
+        };
+    }
+
     const {
         academicYear,
         term,
     } =
         await resolveCurrentAttendancePeriod();
-
-    const date =
-        getSchoolDateKey();
 
     const teacherId =
         user.role ===
@@ -345,6 +330,8 @@ export async function getTodayAttendanceService({
     return {
         date,
 
+        schoolDay,
+
         classes:
             Array.from(
                 classesMap.values()
@@ -358,11 +345,16 @@ export async function getTodayAttendanceService({
 }
 
 
-// Records a student's school arrival for an Administrator.
+// Records ARRIVED for an Administrator.
 export async function recordArrivalService({
     user,
     enrollmentId,
 }) {
+    const {
+        date,
+    } =
+        await resolveOpenSchoolDay();
+
     const {
         academicYear,
         term,
@@ -379,9 +371,6 @@ export async function recordArrivalService({
         academicYear.id,
         term.id
     );
-
-    const date =
-        getSchoolDateKey();
 
     const attendance =
         await ensureDailyAttendance({
@@ -420,11 +409,16 @@ export async function recordArrivalService({
 }
 
 
-// Records classroom presence for an assigned Teacher.
+// Records IN CLASS for an assigned Teacher.
 export async function recordInClassService({
     user,
     enrollmentId,
 }) {
+    const {
+        date,
+    } =
+        await resolveOpenSchoolDay();
+
     const {
         academicYear,
         term,
@@ -448,9 +442,6 @@ export async function recordInClassService({
 
         enrollment,
     });
-
-    const date =
-        getSchoolDateKey();
 
     const attendance =
         await ensureDailyAttendance({
@@ -476,13 +467,6 @@ export async function recordInClassService({
         );
     }
 
-    /*
-     * Arrival is deliberately not mandatory here.
-     *
-     * If an Administrator misses the gate-arrival checkpoint,
-     * the Teacher must still be able to confirm that the student
-     * is physically present in the classroom.
-     */
     return recordInClass({
         attendanceId:
             attendance.id,
@@ -496,11 +480,16 @@ export async function recordInClassService({
 }
 
 
-// Records a student's school departure for an Administrator.
+// Records LEFT for an Administrator.
 export async function recordDepartureService({
     user,
     enrollmentId,
 }) {
+    const {
+        date,
+    } =
+        await resolveOpenSchoolDay();
+
     const {
         academicYear,
         term,
@@ -517,9 +506,6 @@ export async function recordDepartureService({
         academicYear.id,
         term.id
     );
-
-    const date =
-        getSchoolDateKey();
 
     const attendance =
         await ensureDailyAttendance({
@@ -559,18 +545,33 @@ export async function recordDepartureService({
 }
 
 
-// Returns today's live Attendance status for the signed-in Parent's children.
+// Returns School Calendar state and today's Attendance for a Parent's children.
 export async function getMyChildrenAttendanceService(
     parentId
 ) {
+    const date =
+        getTodaySchoolDateKey();
+
+    const schoolDay =
+        await resolveSchoolDayService(
+            date
+        );
+
+    if (
+        !schoolDay.isSchoolDay
+    ) {
+        return {
+            date,
+            schoolDay,
+            attendance: [],
+        };
+    }
+
     const {
         academicYear,
         term,
     } =
         await resolveCurrentAttendancePeriod();
-
-    const date =
-        getSchoolDateKey();
 
     const relationships =
         await findParentChildrenAttendance({
@@ -585,69 +586,67 @@ export async function getMyChildrenAttendanceService(
             date,
         });
 
-    return relationships.map(
-        (relationship) => {
-            const enrollment =
-                relationship.student
-                    ?.enrollments?.[
-                    0
-                ] ??
-                null;
+    const attendance =
+        relationships.map(
+            (
+                relationship
+            ) => {
+                const enrollment =
+                    relationship.student
+                        ?.enrollments?.[
+                        0
+                    ] ??
+                    null;
 
-            const attendance =
-                enrollment
-                    ?.attendance?.[
-                    0
-                ] ??
-                null;
+                const dailyAttendance =
+                    enrollment
+                        ?.attendance?.[
+                        0
+                    ] ??
+                    null;
 
-            return {
-                relationshipId:
-                    relationship.id,
+                return {
+                    relationshipId:
+                        relationship.id,
 
-                studentId:
-                    relationship.studentId,
+                    studentId:
+                        relationship.studentId,
 
-                student:
-                    {
+                    student: {
                         id:
-                            relationship
-                                .student
-                                .id,
+                            relationship.student.id,
 
                         admissionNo:
-                            relationship
-                                .student
-                                .admissionNo,
+                            relationship.student.admissionNo,
 
                         firstName:
-                            relationship
-                                .student
-                                .firstName,
+                            relationship.student.firstName,
 
                         middleName:
-                            relationship
-                                .student
-                                .middleName,
+                            relationship.student.middleName,
 
                         lastName:
-                            relationship
-                                .student
-                                .lastName,
+                            relationship.student.lastName,
                     },
 
-                class:
-                    enrollment
-                        ?.class ??
-                    null,
+                    class:
+                        enrollment?.class ??
+                        null,
 
-                attendance,
+                    attendance:
+                        dailyAttendance,
 
-                currentStatus:
-                    buildAttendanceStatus(
-                        attendance
-                    ),
-            };
-        }
-    );
+                    currentStatus:
+                        buildAttendanceStatus(
+                            dailyAttendance
+                        ),
+                };
+            }
+        );
+
+    return {
+        date,
+        schoolDay,
+        attendance,
+    };
 }

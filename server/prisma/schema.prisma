@@ -410,3 +410,18 @@ model TeacherClassAssignment {
   @@index([teacherId, academicYearId, termId])
   @@index([classId, academicYearId, termId])
 }
+
+model SchoolCalendarDay {
+  id Int @id @default(autoincrement())
+
+  date        DateTime @unique
+  isSchoolDay Boolean
+
+  title String?
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+}
