@@ -2,9 +2,6 @@
  * Application Routes
  *
  * Defines all public and protected routes for RVA SIS.
- *
- * Administrative and teaching users use the main Dashboard.
- * Parent users use the dedicated Parent Portal.
  */
 
 import {
@@ -12,6 +9,9 @@ import {
     Route,
     Routes,
 } from "react-router-dom";
+
+import Home from
+    "../pages/Home.jsx";
 
 import Login from
     "../pages/auth/Login.jsx";
@@ -67,21 +67,33 @@ import Results from
 import ResultDetails from
     "../pages/results/ResultDetails.jsx";
 
-import ProtectedRoute from
-    "./ProtectedRoute.jsx";
-
 import Users from
     "../pages/users/Users.jsx";
 
 import TeacherAssignments from
     "../pages/teacher-assignments/TeacherAssignments.jsx";
 
-// Defines the complete RVA SIS route structure.
+import SchoolCalendar from
+    "../pages/school-calendar/SchoolCalendar.jsx";
+
+import ProtectedRoute from
+    "./ProtectedRoute.jsx";
+
+
 export default function AppRoutes() {
     return (
         <Routes>
 
-            {/* Public authentication */}
+            {/* Public Homepage */}
+            <Route
+                path="/"
+                element={
+                    <Home />
+                }
+            />
+
+
+            {/* Public Authentication */}
             <Route
                 path="/login"
                 element={
@@ -95,7 +107,6 @@ export default function AppRoutes() {
                     <ParentSignUp />
                 }
             />
-
 
 
             {/* Admin / Teacher Dashboard */}
@@ -159,7 +170,7 @@ export default function AppRoutes() {
             />
 
 
-            {/* Parents Administration */}
+            {/* Parent Administration */}
             <Route
                 path="/parents"
                 element={
@@ -175,16 +186,10 @@ export default function AppRoutes() {
 
 
             {/* School Setup */}
-
-            
             <Route
                 path="/academic-years"
                 element={
-                    <ProtectedRoute
-                        roles={[
-                            "ADMIN",
-                        ]}
-                    >
+                    <ProtectedRoute roles={["ADMIN"]}>
                         <AcademicYears />
                     </ProtectedRoute>
                 }
@@ -193,11 +198,7 @@ export default function AppRoutes() {
             <Route
                 path="/terms"
                 element={
-                    <ProtectedRoute
-                        roles={[
-                            "ADMIN",
-                        ]}
-                    >
+                    <ProtectedRoute roles={["ADMIN"]}>
                         <Terms />
                     </ProtectedRoute>
                 }
@@ -206,11 +207,7 @@ export default function AppRoutes() {
             <Route
                 path="/classes"
                 element={
-                    <ProtectedRoute
-                        roles={[
-                            "ADMIN",
-                        ]}
-                    >
+                    <ProtectedRoute roles={["ADMIN"]}>
                         <Classes />
                     </ProtectedRoute>
                 }
@@ -219,11 +216,7 @@ export default function AppRoutes() {
             <Route
                 path="/subjects"
                 element={
-                    <ProtectedRoute
-                        roles={[
-                            "ADMIN",
-                        ]}
-                    >
+                    <ProtectedRoute roles={["ADMIN"]}>
                         <Subjects />
                     </ProtectedRoute>
                 }
@@ -232,12 +225,35 @@ export default function AppRoutes() {
             <Route
                 path="/class-subjects"
                 element={
-                    <ProtectedRoute
-                        roles={[
-                            "ADMIN",
-                        ]}
-                    >
+                    <ProtectedRoute roles={["ADMIN"]}>
                         <ClassSubjects />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/teacher-assignments"
+                element={
+                    <ProtectedRoute roles={["ADMIN"]}>
+                        <TeacherAssignments />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/school-calendar"
+                element={
+                    <ProtectedRoute roles={["ADMIN"]}>
+                        <SchoolCalendar />
+                    </ProtectedRoute>
+                }
+            />
+
+            <Route
+                path="/users"
+                element={
+                    <ProtectedRoute roles={["ADMIN"]}>
+                        <Users />
                     </ProtectedRoute>
                 }
             />
@@ -247,16 +263,12 @@ export default function AppRoutes() {
             <Route
                 path="/enrollments"
                 element={
-                    <ProtectedRoute
-                        roles={[
-                            "ADMIN",
-                        ]}
-                    >
+                    <ProtectedRoute roles={["ADMIN"]}>
                         <Enrollments />
                     </ProtectedRoute>
                 }
             />
-                
+
 
             {/* Daily Academic Work */}
             <Route
@@ -330,56 +342,17 @@ export default function AppRoutes() {
             />
 
 
-            {/* Application entry */}
-            <Route
-                path="/"
-                element={
-                    <Navigate
-                        to="/dashboard"
-                        replace
-                    />
-                }
-            />
-
-            <Route
-    path="/users"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-            ]}
-        >
-            <Users />
-        </ProtectedRoute>
-    }
-/>
-
- <Route
-    path="/teacher-assignments"
-    element={
-        <ProtectedRoute
-            roles={[
-                "ADMIN",
-            ]}
-        >
-            <TeacherAssignments />
-        </ProtectedRoute>
-    }
-/>
-
-            {/* Unknown routes */}
+            {/* Unknown public URL */}
             <Route
                 path="*"
                 element={
                     <Navigate
-                        to="/dashboard"
+                        to="/"
                         replace
                     />
                 }
             />
 
         </Routes>
-
-        
     );
 }

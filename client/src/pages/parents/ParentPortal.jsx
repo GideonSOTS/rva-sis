@@ -1,16 +1,16 @@
 /**
  * Parent Portal
  *
- * Displays the authenticated Parent's profile, linked children and each
- * child's current school Attendance status for today.
+ * Displays the authenticated Parent's profile, linked children
+ * and today's Attendance information.
  *
- * Parents have read-only access. Attendance information is provided through
- * a Parent-specific backend endpoint and cannot be modified from this page.
+ * Parent users only access their own linked Students.
+ * School Calendar closures are displayed globally so a closed day
+ * is never confused with a Student absence.
  */
 
 import {
     useEffect,
-    useMemo,
     useState,
 } from "react";
 
@@ -40,16 +40,12 @@ function getStudentName(
         student?.middleName,
         student?.lastName,
     ]
-        .filter(
-            Boolean
-        )
-        .join(
-            " "
-        );
+        .filter(Boolean)
+        .join(" ");
 }
 
 
-// Converts values such as MALE into Male.
+// Converts a value such as MALE into Male.
 function formatText(
     value
 ) {
@@ -65,11 +61,9 @@ function formatText(
         ).toLowerCase();
 
     return (
-        text
-            .charAt(
-                0
-            )
-            .toUpperCase() +
+        text.charAt(
+            0
+        ).toUpperCase() +
         text.slice(
             1
         )
@@ -77,7 +71,7 @@ function formatText(
 }
 
 
-// Formats an Attendance checkpoint timestamp.
+// Formats an Attendance checkpoint time.
 function formatAttendanceTime(
     value
 ) {
@@ -102,10 +96,14 @@ function formatAttendanceTime(
 }
 
 
-// Returns the Parent-facing Attendance description.
-function getParentAttendanceText(
-    status
+// Builds readable Parent-facing Attendance text.
+function getAttendanceText(
+    attendanceItem
 ) {
+    const status =
+        attendanceItem
+            ?.currentStatus;
+
     if (
         status?.code ===
         "LEFT"
@@ -135,36 +133,41 @@ function getParentAttendanceText(
 }
 
 
-// Returns visual styling for a child's current Attendance state.
-function getParentAttendanceClass(
-    code
+// Returns Parent-facing Attendance badge styling.
+function getAttendanceClass(
+    attendanceItem
 ) {
+    const code =
+        attendanceItem
+            ?.currentStatus
+            ?.code;
+
+    if (
+        code ===
+        "LEFT"
+    ) {
+        return "bg-slate-100 text-slate-700";
+    }
+
     if (
         code ===
         "IN_CLASS"
     ) {
-        return "border-emerald-200 bg-emerald-50 text-emerald-700";
+        return "bg-emerald-100 text-emerald-700";
     }
 
     if (
         code ===
         "ARRIVED"
     ) {
-        return "border-blue-200 bg-blue-50 text-blue-700";
+        return "bg-blue-100 text-blue-700";
     }
 
-    if (
-        code ===
-        "LEFT"
-    ) {
-        return "border-slate-200 bg-slate-100 text-slate-700";
-    }
-
-    return "border-amber-200 bg-amber-50 text-amber-700";
+    return "bg-amber-50 text-amber-700";
 }
 
 
-// Displays the authenticated Parent's profile, children and Attendance.
+// Displays the authenticated Parent's portal.
 export default function ParentPortal() {
     const {
         user,
@@ -186,6 +189,11 @@ export default function ParentPortal() {
     ] = useState([]);
 
     const [
+        schoolDay,
+        setSchoolDay,
+    ] = useState(null);
+
+    const [
         loading,
         setLoading,
     ] = useState(true);
@@ -196,34 +204,11 @@ export default function ParentPortal() {
     ] = useState("");
 
 
-    const attendanceByStudentId =
-        useMemo(() => {
-            const map =
-                new Map();
-
-            for (
-                const item of attendance
-            ) {
-                map.set(
-                    Number(
-                        item.studentId
-                    ),
-                    item
-                );
-            }
-
-            return map;
-        }, [
-            attendance,
-        ]);
-
-
     useEffect(() => {
         let cancelled =
             false;
 
-
-        // Loads Parent profile, linked Students and today's Attendance together.
+        // Loads Parent profile, linked Students and today's Attendance.
         async function loadPortal() {
             const [
                 profileResult,
@@ -232,9 +217,7 @@ export default function ParentPortal() {
             ] =
                 await Promise.allSettled([
                     getMyParentProfile(),
-
                     getMyStudents(),
-
                     getMyChildrenAttendanceToday(),
                 ]);
 
@@ -288,6 +271,13 @@ export default function ParentPortal() {
                         ?.attendance ??
                     []
                 );
+
+                setSchoolDay(
+                    attendanceResult
+                        .value
+                        ?.schoolDay ??
+                    null
+                );
             }
 
 
@@ -307,9 +297,24 @@ export default function ParentPortal() {
     }, []);
 
 
+    // Finds today's Attendance record for one Student.
+    function findStudentAttendance(
+        studentId
+    ) {
+        return attendance.find(
+            (
+                item
+            ) =>
+                item.studentId ===
+                studentId
+        );
+    }
+
+
     return (
         <AppLayout>
             <section className="min-h-screen bg-slate-100/80 p-4 sm:p-6">
+
                 <div className="mx-auto max-w-6xl space-y-6">
 
                     <header>
@@ -325,7 +330,7 @@ export default function ParentPortal() {
                         </h1>
 
                         <p className="mt-1 text-sm text-slate-500">
-                            View your profile, children and today's school attendance.
+                            View your profile, linked children and today's Attendance.
                         </p>
                     </header>
 
@@ -335,27 +340,58 @@ export default function ParentPortal() {
                             role="alert"
                             className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
                         >
-                            {
-                                error
-                            }
+                            {error}
                         </div>
+                    )}
+
+
+                    {schoolDay &&
+                    !schoolDay.isSchoolDay && (
+                        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+
+                            <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                                Today's Attendance
+                            </p>
+
+                            <h2 className="mt-2 text-lg font-semibold text-blue-950">
+                                School Closed Today
+                            </h2>
+
+                            <p className="mt-1 text-sm font-medium text-blue-800">
+                                {schoolDay.title ||
+                                    "School Closed"}
+                            </p>
+
+                            {schoolDay.notes && (
+                                <p className="mt-2 text-sm leading-6 text-blue-700">
+                                    {schoolDay.notes}
+                                </p>
+                            )}
+
+                        </section>
                     )}
 
 
                     {loading ? (
                         <div className="space-y-4">
+
                             <div className="h-40 animate-pulse rounded-2xl bg-white" />
 
                             <div className="grid gap-4 md:grid-cols-2">
+
                                 <div className="h-48 animate-pulse rounded-2xl bg-white" />
 
                                 <div className="h-48 animate-pulse rounded-2xl bg-white" />
+
                             </div>
+
                         </div>
                     ) : (
                         <>
                             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+
                                 <div className="flex items-start justify-between gap-4">
+
                                     <div>
                                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                                             My Profile
@@ -371,13 +407,16 @@ export default function ParentPortal() {
                                         </p>
                                     </div>
 
+
                                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
                                         PARENT
                                     </span>
+
                                 </div>
 
 
                                 <dl className="mt-6 grid gap-5 sm:grid-cols-2">
+
                                     <div>
                                         <dt className="text-xs font-medium text-slate-400">
                                             Email
@@ -412,12 +451,16 @@ export default function ParentPortal() {
                                                 "Not provided"}
                                         </dd>
                                     </div>
+
                                 </dl>
+
                             </section>
 
 
                             <section>
+
                                 <div className="mb-4 flex items-end justify-between gap-4">
+
                                     <div>
                                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                                             My Children
@@ -428,35 +471,38 @@ export default function ParentPortal() {
                                         </h2>
 
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Today's status updates automatically as school Attendance is recorded.
+                                            Children officially linked to your Parent account.
                                         </p>
                                     </div>
 
+
                                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-700 shadow-sm">
-                                        {
-                                            students.length
-                                        }
+                                        {students.length}
                                     </span>
+
                                 </div>
 
 
                                 {students.length ===
                                 0 ? (
                                     <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+
                                         <h3 className="text-sm font-semibold text-slate-800">
                                             No child linked yet
                                         </h3>
 
                                         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                            Your account is active, but no student has been linked to it yet.
+                                            Your account is active, but no Student has been linked to it yet.
                                         </p>
 
                                         <p className="mt-2 text-xs text-slate-400">
-                                            Please contact the school administrator for assistance.
+                                            Please contact the school Administrator for assistance.
                                         </p>
+
                                     </div>
                                 ) : (
                                     <div className="grid gap-4 md:grid-cols-2">
+
                                         {students.map(
                                             (
                                                 relationship
@@ -464,18 +510,10 @@ export default function ParentPortal() {
                                                 const student =
                                                     relationship.student;
 
-                                                const todayAttendance =
-                                                    attendanceByStudentId.get(
-                                                        Number(
-                                                            student?.id
-                                                        )
+                                                const attendanceItem =
+                                                    findStudentAttendance(
+                                                        student?.id
                                                     );
-
-                                                const attendanceCode =
-                                                    todayAttendance
-                                                        ?.currentStatus
-                                                        ?.code ??
-                                                    "NOT_RECORDED";
 
                                                 return (
                                                     <article
@@ -484,8 +522,11 @@ export default function ParentPortal() {
                                                         }
                                                         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                                                     >
+
                                                         <div className="flex items-start justify-between gap-3">
+
                                                             <div className="flex min-w-0 items-center gap-3">
+
                                                                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-sm font-semibold text-white">
                                                                     {student
                                                                         ?.firstName
@@ -496,13 +537,13 @@ export default function ParentPortal() {
                                                                         "S"}
                                                                 </div>
 
+
                                                                 <div className="min-w-0">
+
                                                                     <h3 className="truncate text-base font-semibold text-slate-900">
-                                                                        {
-                                                                            getStudentName(
-                                                                                student
-                                                                            )
-                                                                        }
+                                                                        {getStudentName(
+                                                                            student
+                                                                        )}
                                                                     </h3>
 
                                                                     <p className="mt-1 text-xs text-slate-500">
@@ -510,7 +551,9 @@ export default function ParentPortal() {
                                                                         {student?.admissionNo ||
                                                                             "—"}
                                                                     </p>
+
                                                                 </div>
+
                                                             </div>
 
 
@@ -519,47 +562,46 @@ export default function ParentPortal() {
                                                                     Primary
                                                                 </span>
                                                             )}
+
                                                         </div>
 
 
-                                                        <div
-                                                            className={[
-                                                                "mt-5 rounded-xl border px-4 py-3",
-                                                                getParentAttendanceClass(
-                                                                    attendanceCode
-                                                                ),
-                                                            ].join(
-                                                                " "
-                                                            )}
-                                                        >
-                                                            <p className="text-xs font-semibold uppercase tracking-wide opacity-70">
+                                                        <div className="mt-5 border-t border-slate-100 pt-4">
+
+                                                            <p className="text-xs font-medium text-slate-400">
                                                                 Today's Attendance
                                                             </p>
 
-                                                            <p className="mt-1 text-base font-semibold">
-                                                                {
-                                                                    getParentAttendanceText(
-                                                                        todayAttendance
-                                                                            ?.currentStatus
-                                                                    )
-                                                                }
-                                                            </p>
 
-                                                            {todayAttendance
-                                                                ?.class
-                                                                ?.name && (
-                                                                <p className="mt-1 text-xs opacity-75">
-                                                                    {
-                                                                        todayAttendance
-                                                                            .class
-                                                                            .name
-                                                                    }
-                                                                </p>
+                                                            {schoolDay &&
+                                                            !schoolDay.isSchoolDay ? (
+                                                                <span className="mt-2 inline-flex rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                                                                    School Closed •{" "}
+                                                                    {schoolDay.title ||
+                                                                        "Closed"}
+                                                                </span>
+                                                            ) : (
+                                                                <span
+                                                                    className={[
+                                                                        "mt-2 inline-flex rounded-full px-3 py-1.5 text-xs font-semibold",
+                                                                        getAttendanceClass(
+                                                                            attendanceItem
+                                                                        ),
+                                                                    ].join(
+                                                                        " "
+                                                                    )}
+                                                                >
+                                                                    {getAttendanceText(
+                                                                        attendanceItem
+                                                                    )}
+                                                                </span>
                                                             )}
+
                                                         </div>
 
 
                                                         <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+
                                                             <div>
                                                                 <dt className="text-xs text-slate-400">
                                                                     Relationship
@@ -578,26 +620,22 @@ export default function ParentPortal() {
                                                                 </dt>
 
                                                                 <dd className="mt-1 text-sm font-medium text-slate-700">
-                                                                    {
-                                                                        formatText(
-                                                                            student?.gender
-                                                                        )
-                                                                    }
+                                                                    {formatText(
+                                                                        student?.gender
+                                                                    )}
                                                                 </dd>
                                                             </div>
 
 
                                                             <div>
                                                                 <dt className="text-xs text-slate-400">
-                                                                    Student Status
+                                                                    Status
                                                                 </dt>
 
                                                                 <dd className="mt-1 text-sm font-medium text-slate-700">
-                                                                    {
-                                                                        formatText(
-                                                                            student?.status
-                                                                        )
-                                                                    }
+                                                                    {formatText(
+                                                                        student?.status
+                                                                    )}
                                                                 </dd>
                                                             </div>
 
@@ -613,17 +651,23 @@ export default function ParentPortal() {
                                                                         "—"}
                                                                 </dd>
                                                             </div>
+
                                                         </dl>
+
                                                     </article>
                                                 );
                                             }
                                         )}
+
                                     </div>
                                 )}
+
                             </section>
                         </>
                     )}
+
                 </div>
+
             </section>
         </AppLayout>
     );

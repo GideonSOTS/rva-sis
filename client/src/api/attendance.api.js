@@ -1,10 +1,19 @@
 /**
  * Attendance API
  *
- * Provides frontend access to today's Attendance workflow.
+ * Provides the frontend with the daily Attendance workflow.
  *
- * Staff users receive role-restricted rosters from the backend.
- * Parents receive today's status for their linked children.
+ * ADMIN:
+ * - loads today's roster
+ * - records arrival
+ * - records departure
+ *
+ * TEACHER:
+ * - loads assigned Students
+ * - records classroom presence
+ *
+ * PARENT:
+ * - reads today's Attendance state for linked children
  */
 
 import {
@@ -12,31 +21,17 @@ import {
 } from "./client.js";
 
 
-// Returns today's Attendance roster for the signed-in Admin or Teacher.
+// Returns today's role-restricted Attendance roster.
 export async function getTodayAttendance({
     classId,
 } = {}) {
-    const params =
-        new URLSearchParams();
-
-    if (
-        classId
-    ) {
-        params.set(
-            "classId",
-            classId
-        );
-    }
-
     const query =
-        params.toString();
+        classId
+            ? `?classId=${classId}`
+            : "";
 
     return apiRequest(
-        `/attendance/today${
-            query
-                ? `?${query}`
-                : ""
-        }`
+        `/attendance/today${query}`
     );
 }
 
@@ -55,7 +50,7 @@ export async function markStudentArrived(
 }
 
 
-// Records a Student's classroom presence.
+// Records a Student as being In Class.
 export async function markStudentInClass(
     enrollmentId
 ) {
@@ -69,7 +64,7 @@ export async function markStudentInClass(
 }
 
 
-// Records a Student's school departure.
+// Records a Student as having left school.
 export async function markStudentLeft(
     enrollmentId
 ) {
@@ -83,7 +78,7 @@ export async function markStudentLeft(
 }
 
 
-// Returns today's Attendance status for the signed-in Parent's children.
+// Returns today's Attendance state for the Parent's linked children.
 export async function getMyChildrenAttendanceToday() {
     return apiRequest(
         "/attendance/my-children/today"

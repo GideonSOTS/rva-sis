@@ -1,10 +1,10 @@
 /**
  * Attendance Page
  *
- * Provides the daily manual Attendance workflow.
+ * Provides daily Attendance recording for Administrators and Teachers.
  *
  * ADMIN:
- * - sees all active Students in the current school period
+ * - sees all current Students
  * - records Arrived
  * - records Left
  *
@@ -12,8 +12,8 @@
  * - sees only Students in assigned Classes
  * - records In Class
  *
- * The page also respects the School Calendar. When school is closed,
- * Attendance recording is unavailable and the closure reason is displayed.
+ * School Calendar rules are respected before Attendance is displayed
+ * or recorded.
  */
 
 import {
@@ -36,7 +36,7 @@ import {
 } from "../../api/attendance.api.js";
 
 
-// Builds a Student's complete display name.
+// Builds the Student's complete display name.
 function getStudentName(
     student
 ) {
@@ -50,7 +50,7 @@ function getStudentName(
 }
 
 
-// Formats a checkpoint timestamp for display.
+// Formats an Attendance timestamp.
 function formatAttendanceTime(
     value
 ) {
@@ -75,7 +75,7 @@ function formatAttendanceTime(
 }
 
 
-// Formats today's date for the Attendance heading.
+// Formats today's date for display.
 function formatToday() {
     return new Date().toLocaleDateString(
         [],
@@ -96,8 +96,8 @@ function formatToday() {
 }
 
 
-// Returns the readable Attendance status for one Student.
-function getAttendanceStatusText(
+// Returns readable Attendance status text.
+function getStatusText(
     record
 ) {
     const status =
@@ -132,8 +132,8 @@ function getAttendanceStatusText(
 }
 
 
-// Returns visual styling for the current Attendance status.
-function getAttendanceStatusClass(
+// Returns visual styling for an Attendance state.
+function getStatusClass(
     code
 ) {
     if (
@@ -161,7 +161,7 @@ function getAttendanceStatusClass(
 }
 
 
-// Displays today's role-aware Attendance workflow.
+// Displays today's Attendance workflow.
 export default function Attendance() {
     const {
         user,
@@ -216,7 +216,7 @@ export default function Attendance() {
     ] = useState("");
 
 
-    // Loads today's role-restricted Attendance information.
+    // Loads today's Attendance roster and School Calendar state.
     async function loadAttendance(
         classId =
             selectedClassId
@@ -249,7 +249,7 @@ export default function Attendance() {
         let cancelled =
             false;
 
-        // Loads the initial Attendance and School Calendar state.
+        // Loads Attendance when the page first opens.
         async function loadInitialAttendance() {
             try {
                 const response =
@@ -306,7 +306,7 @@ export default function Attendance() {
     }, []);
 
 
-    // Changes the selected Class and reloads the permitted roster.
+    // Changes the visible Class roster.
     async function handleClassChange(
         event
     ) {
@@ -333,7 +333,7 @@ export default function Attendance() {
         ) {
             setError(
                 loadError.message ||
-                "Unable to load Attendance for this Class."
+                "Unable to load this Class."
             );
         } finally {
             setLoading(
@@ -343,7 +343,7 @@ export default function Attendance() {
     }
 
 
-    // Records the Student's arrival checkpoint for an Administrator.
+    // Records school arrival for an Administrator.
     async function handleArrive(
         enrollmentId
     ) {
@@ -419,7 +419,7 @@ export default function Attendance() {
     }
 
 
-    // Records the Student's departure checkpoint for an Administrator.
+    // Records school departure for an Administrator.
     async function handleLeave(
         enrollmentId
     ) {
@@ -457,23 +457,10 @@ export default function Attendance() {
     }
 
 
-    if (
-        loading &&
-        !schoolDay
-    ) {
-        return (
-            <AppLayout>
-                <div className="p-6 text-sm text-slate-500">
-                    Loading Attendance...
-                </div>
-            </AppLayout>
-        );
-    }
-
-
     return (
         <AppLayout>
-            <main className="min-h-screen bg-slate-100/80 p-4 sm:p-6">
+            <section className="min-h-screen bg-slate-100/80 p-4 sm:p-6">
+
                 <div className="mx-auto max-w-7xl space-y-6">
 
                     <header>
@@ -487,8 +474,8 @@ export default function Attendance() {
 
                         <p className="mt-1 text-sm text-slate-500">
                             {isAdmin
-                                ? "Record student arrival and departure."
-                                : "Confirm classroom attendance for your assigned students."}
+                                ? "Record Student arrival and departure."
+                                : "Confirm classroom Attendance for your assigned Students."}
                         </p>
                     </header>
 
@@ -510,40 +497,42 @@ export default function Attendance() {
                     )}
 
 
-                    {schoolDay &&
+                    {loading &&
+                    !schoolDay ? (
+                        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500 shadow-sm">
+                            Loading Attendance...
+                        </div>
+                    ) : schoolDay &&
                     !schoolDay.isSchoolDay ? (
-                        <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+                        <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
 
-                            <div className="mx-auto max-w-xl text-center">
-
-                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl">
-                                    📅
-                                </div>
-
-                                <h2 className="mt-5 text-xl font-semibold text-slate-900">
-                                    School Closed Today
-                                </h2>
-
-                                <p className="mt-2 text-base font-medium text-slate-700">
-                                    {schoolDay.title ||
-                                        "School Closed"}
-                                </p>
-
-                                {schoolDay.notes && (
-                                    <p className="mt-2 text-sm leading-6 text-slate-500">
-                                        {schoolDay.notes}
-                                    </p>
-                                )}
-
-                                <p className="mt-4 text-sm text-slate-400">
-                                    {formatToday()}
-                                </p>
-
-                                <div className="mt-6 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                                    Attendance recording is disabled for this date.
-                                </div>
-
+                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl">
+                                📅
                             </div>
+
+                            <h2 className="mt-5 text-xl font-semibold text-slate-900">
+                                School Closed Today
+                            </h2>
+
+                            <p className="mt-2 text-base font-medium text-slate-700">
+                                {schoolDay.title ||
+                                    "School Closed"}
+                            </p>
+
+                            {schoolDay.notes && (
+                                <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">
+                                    {schoolDay.notes}
+                                </p>
+                            )}
+
+                            <p className="mt-4 text-sm text-slate-400">
+                                {formatToday()}
+                            </p>
+
+                            <div className="mx-auto mt-6 max-w-lg rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                                Attendance recording is disabled for this date.
+                            </div>
+
                         </section>
                     ) : (
                         <>
@@ -552,15 +541,16 @@ export default function Attendance() {
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 
                                     <div className="w-full sm:max-w-sm">
+
                                         <label
-                                            htmlFor="attendanceClass"
+                                            htmlFor="attendance-class"
                                             className="mb-2 block text-sm font-medium text-slate-700"
                                         >
                                             Class
                                         </label>
 
                                         <select
-                                            id="attendanceClass"
+                                            id="attendance-class"
                                             value={
                                                 selectedClassId
                                             }
@@ -590,22 +580,22 @@ export default function Attendance() {
                                                             classItem.id
                                                         }
                                                     >
-                                                        {
-                                                            classItem.name
-                                                        }
+                                                        {classItem.name}
                                                     </option>
                                                 )
                                             )}
+
                                         </select>
+
                                     </div>
 
 
                                     <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-                                        Today •{" "}
-                                        {formatToday()}
+                                        Today • {formatToday()}
                                     </div>
 
                                 </div>
+
                             </section>
 
 
@@ -613,7 +603,7 @@ export default function Attendance() {
 
                                 <div className="border-b border-slate-100 px-5 py-4">
 
-                                    <div className="flex items-center justify-between gap-4">
+                                    <div className="flex items-center justify-between">
 
                                         <div>
                                             <h2 className="font-semibold text-slate-900">
@@ -621,8 +611,7 @@ export default function Attendance() {
                                             </h2>
 
                                             <p className="mt-1 text-sm text-slate-500">
-                                                {records.length}{" "}
-                                                student
+                                                {records.length} student
                                                 {records.length ===
                                                 1
                                                     ? ""
@@ -637,6 +626,7 @@ export default function Attendance() {
                                         )}
 
                                     </div>
+
                                 </div>
 
 
@@ -675,7 +665,7 @@ export default function Attendance() {
                                                     </th>
 
                                                     <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                                        Attendance Status
+                                                        Status
                                                     </th>
 
                                                     <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -692,11 +682,11 @@ export default function Attendance() {
                                                         record
                                                     ) => {
                                                         const code =
-                                                            record
-                                                                .currentStatus
-                                                                ?.code;
+                                                            record.currentStatus
+                                                                ?.code ??
+                                                            "NOT_RECORDED";
 
-                                                        const isBusy =
+                                                        const busy =
                                                             busyEnrollmentId ===
                                                             record.enrollmentId;
 
@@ -708,12 +698,13 @@ export default function Attendance() {
                                                             >
 
                                                                 <td className="px-5 py-4 text-sm font-medium text-slate-700">
-                                                                    {record.student?.admissionNo ||
+                                                                    {record.student
+                                                                        ?.admissionNo ||
                                                                         "—"}
                                                                 </td>
 
 
-                                                                <td className="px-5 py-4 font-medium text-slate-900">
+                                                                <td className="px-5 py-4 text-sm font-medium text-slate-900">
                                                                     {getStudentName(
                                                                         record.student
                                                                     )}
@@ -721,137 +712,143 @@ export default function Attendance() {
 
 
                                                                 <td className="px-5 py-4 text-sm text-slate-600">
-                                                                    {record.class?.name ||
+                                                                    {record.class
+                                                                        ?.name ||
                                                                         "—"}
                                                                 </td>
 
 
                                                                 <td className="px-5 py-4">
+
                                                                     <span
                                                                         className={[
                                                                             "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold",
-                                                                            getAttendanceStatusClass(
+                                                                            getStatusClass(
                                                                                 code
                                                                             ),
                                                                         ].join(
                                                                             " "
                                                                         )}
                                                                     >
-                                                                        {getAttendanceStatusText(
+                                                                        {getStatusText(
                                                                             record
                                                                         )}
                                                                     </span>
+
                                                                 </td>
 
 
                                                                 <td className="px-5 py-4 text-right">
 
                                                                     {isAdmin &&
-                                                                        code ===
-                                                                            "NOT_RECORDED" && (
-                                                                            <button
-                                                                                type="button"
-                                                                                disabled={
-                                                                                    isBusy
-                                                                                }
-                                                                                onClick={() =>
-                                                                                    handleArrive(
-                                                                                        record.enrollmentId
-                                                                                    )
-                                                                                }
-                                                                                className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                                                                            >
-                                                                                {isBusy
-                                                                                    ? "Recording..."
-                                                                                    : "Mark Arrived"}
-                                                                            </button>
-                                                                        )}
+                                                                    code ===
+                                                                        "NOT_RECORDED" && (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={
+                                                                                busy
+                                                                            }
+                                                                            onClick={() =>
+                                                                                handleArrive(
+                                                                                    record.enrollmentId
+                                                                                )
+                                                                            }
+                                                                            className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                                                        >
+                                                                            {busy
+                                                                                ? "Recording..."
+                                                                                : "Mark Arrived"}
+                                                                        </button>
+                                                                    )}
 
 
                                                                     {isAdmin &&
-                                                                        (
-                                                                            code ===
-                                                                                "ARRIVED" ||
-                                                                            code ===
-                                                                                "IN_CLASS"
-                                                                        ) && (
-                                                                            <button
-                                                                                type="button"
-                                                                                disabled={
-                                                                                    isBusy
-                                                                                }
-                                                                                onClick={() =>
-                                                                                    handleLeave(
-                                                                                        record.enrollmentId
-                                                                                    )
-                                                                                }
-                                                                                className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                                                                            >
-                                                                                {isBusy
-                                                                                    ? "Recording..."
-                                                                                    : "Mark Left"}
-                                                                            </button>
-                                                                        )}
+                                                                    (
+                                                                        code ===
+                                                                            "ARRIVED" ||
+                                                                        code ===
+                                                                            "IN_CLASS"
+                                                                    ) && (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={
+                                                                                busy
+                                                                            }
+                                                                            onClick={() =>
+                                                                                handleLeave(
+                                                                                    record.enrollmentId
+                                                                                )
+                                                                            }
+                                                                            className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                                                        >
+                                                                            {busy
+                                                                                ? "Recording..."
+                                                                                : "Mark Left"}
+                                                                        </button>
+                                                                    )}
 
 
                                                                     {isAdmin &&
-                                                                        code ===
-                                                                            "LEFT" && (
-                                                                            <span className="text-xs font-medium text-slate-400">
-                                                                                Completed
-                                                                            </span>
-                                                                        )}
+                                                                    code ===
+                                                                        "LEFT" && (
+                                                                        <span className="text-xs font-medium text-slate-400">
+                                                                            Completed
+                                                                        </span>
+                                                                    )}
 
 
                                                                     {isTeacher &&
-                                                                        code !==
-                                                                            "LEFT" &&
-                                                                        code !==
-                                                                            "IN_CLASS" && (
-                                                                            <button
-                                                                                type="button"
-                                                                                disabled={
-                                                                                    isBusy
-                                                                                }
-                                                                                onClick={() =>
-                                                                                    handleInClass(
-                                                                                        record.enrollmentId
-                                                                                    )
-                                                                                }
-                                                                                className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                                                                            >
-                                                                                {isBusy
-                                                                                    ? "Recording..."
-                                                                                    : "Mark In Class"}
-                                                                            </button>
-                                                                        )}
+                                                                    code !==
+                                                                        "IN_CLASS" &&
+                                                                    code !==
+                                                                        "LEFT" && (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={
+                                                                                busy
+                                                                            }
+                                                                            onClick={() =>
+                                                                                handleInClass(
+                                                                                    record.enrollmentId
+                                                                                )
+                                                                            }
+                                                                            className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                                                        >
+                                                                            {busy
+                                                                                ? "Recording..."
+                                                                                : "Mark In Class"}
+                                                                        </button>
+                                                                    )}
 
 
                                                                     {isTeacher &&
-                                                                        code ===
-                                                                            "IN_CLASS" && (
-                                                                            <span className="text-xs font-medium text-emerald-600">
-                                                                                Recorded
-                                                                            </span>
-                                                                        )}
+                                                                    code ===
+                                                                        "IN_CLASS" && (
+                                                                        <span className="text-xs font-medium text-emerald-600">
+                                                                            Recorded
+                                                                        </span>
+                                                                    )}
 
 
                                                                     {isTeacher &&
-                                                                        code ===
-                                                                            "LEFT" && (
-                                                                            <span className="text-xs font-medium text-slate-400">
-                                                                                Left school
-                                                                            </span>
-                                                                        )}
+                                                                    code ===
+                                                                        "LEFT" && (
+                                                                        <span className="text-xs font-medium text-slate-400">
+                                                                            Left school
+                                                                        </span>
+                                                                    )}
 
                                                                 </td>
+
                                                             </tr>
                                                         );
                                                     }
                                                 )}
 
                                             </tbody>
+
                                         </table>
+
                                     </div>
                                 )}
 
@@ -860,7 +857,8 @@ export default function Attendance() {
                     )}
 
                 </div>
-            </main>
+
+            </section>
         </AppLayout>
     );
 }

@@ -3,10 +3,11 @@
  *
  * Allows Administrators to configure exceptions to the normal school week.
  *
- * Monday-Friday are open automatically.
- * Saturday-Sunday are closed automatically.
+ * Default behaviour:
+ * - Monday to Friday are school days.
+ * - Saturday and Sunday are closed.
  *
- * Only exceptional dates need to be saved.
+ * Only exceptional dates need to be stored.
  */
 
 import {
@@ -25,15 +26,22 @@ import {
 } from "../../api/schoolCalendar.api.js";
 
 
-const emptyForm = {
-    date: "",
-    isSchoolDay: false,
-    title: "",
-    notes: "",
+const EMPTY_FORM = {
+    date:
+        "",
+
+    isSchoolDay:
+        false,
+
+    title:
+        "",
+
+    notes:
+        "",
 };
 
 
-// Converts a stored DateTime into YYYY-MM-DD.
+// Converts a stored calendar date into YYYY-MM-DD.
 function formatDateInput(
     value
 ) {
@@ -45,15 +53,17 @@ function formatDateInput(
 
     return new Date(
         value
-    ).toISOString().slice(
-        0,
-        10
-    );
+    )
+        .toISOString()
+        .slice(
+            0,
+            10
+        );
 }
 
 
-// Formats a date for the Admin table.
-function formatDisplayDate(
+// Formats one calendar date for display.
+function formatCalendarDate(
     value
 ) {
     if (
@@ -86,7 +96,7 @@ function formatDisplayDate(
 }
 
 
-// Displays the Admin School Calendar manager.
+// Displays and manages School Calendar overrides.
 export default function SchoolCalendar() {
     const [
         days,
@@ -97,7 +107,7 @@ export default function SchoolCalendar() {
         form,
         setForm,
     ] = useState(
-        emptyForm
+        EMPTY_FORM
     );
 
     const [
@@ -126,8 +136,8 @@ export default function SchoolCalendar() {
     ] = useState("");
 
 
-    // Reloads all School Calendar exceptions.
-    async function loadDays() {
+    // Reloads all explicit School Calendar overrides.
+    async function loadCalendarDays() {
         const response =
             await getSchoolCalendarDays();
 
@@ -142,8 +152,8 @@ export default function SchoolCalendar() {
         let cancelled =
             false;
 
-        // Loads the initial calendar list.
-        async function loadInitialDays() {
+        // Loads calendar exceptions when the page opens.
+        async function loadInitialCalendar() {
             try {
                 const response =
                     await getSchoolCalendarDays();
@@ -166,7 +176,7 @@ export default function SchoolCalendar() {
                 ) {
                     setError(
                         loadError.message ||
-                        "Unable to load the School Calendar."
+                        "Unable to load School Calendar."
                     );
                 }
             } finally {
@@ -180,7 +190,7 @@ export default function SchoolCalendar() {
             }
         }
 
-        loadInitialDays();
+        loadInitialCalendar();
 
         return () => {
             cancelled =
@@ -189,7 +199,7 @@ export default function SchoolCalendar() {
     }, []);
 
 
-    // Updates a normal text/date form field.
+    // Updates normal text and date fields.
     function handleChange(
         event
     ) {
@@ -212,8 +222,8 @@ export default function SchoolCalendar() {
     }
 
 
-    // Updates whether this override means school is open or closed.
-    function handleSchoolDayChange(
+    // Changes whether the selected date is open or closed.
+    function handleStatusChange(
         event
     ) {
         setForm(
@@ -230,19 +240,19 @@ export default function SchoolCalendar() {
     }
 
 
-    // Returns the form to creation mode.
+    // Clears editing state and returns to create mode.
     function resetForm() {
         setEditingId(
             null
         );
 
         setForm(
-            emptyForm
+            EMPTY_FORM
         );
     }
 
 
-    // Loads one existing exception into the form.
+    // Opens one existing override for editing.
     function handleEdit(
         day
     ) {
@@ -273,7 +283,7 @@ export default function SchoolCalendar() {
     }
 
 
-    // Creates or updates one School Calendar exception.
+    // Creates or updates a calendar override.
     async function handleSubmit(
         event
     ) {
@@ -330,13 +340,13 @@ export default function SchoolCalendar() {
 
             resetForm();
 
-            await loadDays();
+            await loadCalendarDays();
         } catch (
             saveError
         ) {
             setError(
                 saveError.message ||
-                "Unable to save the School Calendar override."
+                "Unable to save School Calendar."
             );
         } finally {
             setSaving(
@@ -346,13 +356,15 @@ export default function SchoolCalendar() {
     }
 
 
-    // Deletes one School Calendar exception.
+    // Removes one calendar override and restores the normal weekly rule.
     async function handleDelete(
         day
     ) {
         const confirmed =
             window.confirm(
-                `Remove the override for ${formatDisplayDate(day.date)}?`
+                `Remove the calendar override for ${formatCalendarDate(
+                    day.date
+                )}?`
             );
 
         if (
@@ -382,13 +394,13 @@ export default function SchoolCalendar() {
                 "School Calendar override removed."
             );
 
-            await loadDays();
+            await loadCalendarDays();
         } catch (
             deleteError
         ) {
             setError(
                 deleteError.message ||
-                "Unable to remove the School Calendar override."
+                "Unable to remove the calendar override."
             );
         }
     }
@@ -396,7 +408,8 @@ export default function SchoolCalendar() {
 
     return (
         <AppLayout>
-            <main className="min-h-screen bg-slate-100/80 p-4 sm:p-6">
+            <section className="min-h-screen bg-slate-100/80 p-4 sm:p-6">
+
                 <div className="mx-auto max-w-7xl space-y-6">
 
                     <header>
@@ -409,13 +422,16 @@ export default function SchoolCalendar() {
                         </h1>
 
                         <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">
-                            Monday to Friday are automatically treated as school days. Saturday and Sunday are automatically closed. Add only exceptional dates.
+                            Weekdays are open automatically and weekends are closed automatically. Add only holidays, closures or exceptional school days.
                         </p>
                     </header>
 
 
                     {error && (
-                        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                        <div
+                            role="alert"
+                            className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                        >
                             {error}
                         </div>
                     )}
@@ -432,7 +448,7 @@ export default function SchoolCalendar() {
 
                         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
-                            <h2 className="font-semibold text-slate-900">
+                            <h2 className="text-base font-semibold text-slate-900">
                                 {editingId
                                     ? "Edit Calendar Override"
                                     : "Add Calendar Override"}
@@ -444,12 +460,17 @@ export default function SchoolCalendar() {
                                 }
                                 className="mt-5 space-y-4"
                             >
+
                                 <div>
-                                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                                    <label
+                                        htmlFor="calendar-date"
+                                        className="mb-2 block text-sm font-medium text-slate-700"
+                                    >
                                         Date
                                     </label>
 
                                     <input
+                                        id="calendar-date"
                                         name="date"
                                         type="date"
                                         required
@@ -465,18 +486,22 @@ export default function SchoolCalendar() {
 
 
                                 <div>
-                                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                                    <label
+                                        htmlFor="calendar-status"
+                                        className="mb-2 block text-sm font-medium text-slate-700"
+                                    >
                                         Day Status
                                     </label>
 
                                     <select
+                                        id="calendar-status"
                                         value={
                                             form.isSchoolDay
                                                 ? "OPEN"
                                                 : "CLOSED"
                                         }
                                         onChange={
-                                            handleSchoolDayChange
+                                            handleStatusChange
                                         }
                                         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"
                                     >
@@ -492,11 +517,15 @@ export default function SchoolCalendar() {
 
 
                                 <div>
-                                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                                    <label
+                                        htmlFor="calendar-title"
+                                        className="mb-2 block text-sm font-medium text-slate-700"
+                                    >
                                         Title
                                     </label>
 
                                     <input
+                                        id="calendar-title"
                                         name="title"
                                         maxLength={120}
                                         placeholder={
@@ -516,11 +545,15 @@ export default function SchoolCalendar() {
 
 
                                 <div>
-                                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                                    <label
+                                        htmlFor="calendar-notes"
+                                        className="mb-2 block text-sm font-medium text-slate-700"
+                                    >
                                         Notes
                                     </label>
 
                                     <textarea
+                                        id="calendar-notes"
                                         name="notes"
                                         rows={4}
                                         maxLength={500}
@@ -536,12 +569,13 @@ export default function SchoolCalendar() {
 
 
                                 <div className="flex gap-2">
+
                                     <button
                                         type="submit"
                                         disabled={
                                             saving
                                         }
-                                        className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                                        className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
                                     >
                                         {saving
                                             ? "Saving..."
@@ -550,18 +584,21 @@ export default function SchoolCalendar() {
                                                 : "Save Override"}
                                     </button>
 
+
                                     {editingId && (
                                         <button
                                             type="button"
                                             onClick={
                                                 resetForm
                                             }
-                                            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm"
+                                            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-700"
                                         >
                                             Cancel
                                         </button>
                                     )}
+
                                 </div>
+
                             </form>
                         </section>
 
@@ -572,6 +609,10 @@ export default function SchoolCalendar() {
                                 <h2 className="font-semibold text-slate-900">
                                     Calendar Overrides
                                 </h2>
+
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Only dates that differ from the normal school week appear here.
+                                </p>
                             </div>
 
 
@@ -579,29 +620,37 @@ export default function SchoolCalendar() {
                                 <div className="p-8 text-sm text-slate-500">
                                     Loading School Calendar...
                                 </div>
-                            ) : days.length === 0 ? (
-                                <div className="p-10 text-center text-sm text-slate-500">
-                                    No calendar exceptions have been configured.
+                            ) : days.length ===
+                            0 ? (
+                                <div className="p-10 text-center">
+                                    <p className="text-sm font-medium text-slate-700">
+                                        No calendar overrides yet.
+                                    </p>
+
+                                    <p className="mt-2 text-sm text-slate-500">
+                                        Normal weekday and weekend rules are active.
+                                    </p>
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
+
                                     <table className="min-w-full divide-y divide-slate-200">
 
                                         <thead className="bg-slate-50">
                                             <tr>
-                                                <th className="px-5 py-3 text-left text-xs font-semibold uppercase text-slate-500">
+                                                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                                                     Date
                                                 </th>
 
-                                                <th className="px-5 py-3 text-left text-xs font-semibold uppercase text-slate-500">
+                                                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                                                     Status
                                                 </th>
 
-                                                <th className="px-5 py-3 text-left text-xs font-semibold uppercase text-slate-500">
+                                                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                                                     Description
                                                 </th>
 
-                                                <th className="px-5 py-3 text-right text-xs font-semibold uppercase text-slate-500">
+                                                <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">
                                                     Actions
                                                 </th>
                                             </tr>
@@ -609,25 +658,34 @@ export default function SchoolCalendar() {
 
 
                                         <tbody className="divide-y divide-slate-100">
+
                                             {days.map(
                                                 (
                                                     day
                                                 ) => (
-                                                    <tr key={day.id}>
-                                                        <td className="px-5 py-4 text-sm font-medium">
-                                                            {formatDisplayDate(
+                                                    <tr
+                                                        key={
+                                                            day.id
+                                                        }
+                                                    >
+
+                                                        <td className="px-5 py-4 text-sm font-medium text-slate-800">
+                                                            {formatCalendarDate(
                                                                 day.date
                                                             )}
                                                         </td>
 
+
                                                         <td className="px-5 py-4">
                                                             <span
                                                                 className={[
-                                                                    "rounded-full px-2.5 py-1 text-xs font-semibold",
+                                                                    "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold",
                                                                     day.isSchoolDay
                                                                         ? "bg-emerald-100 text-emerald-700"
                                                                         : "bg-red-100 text-red-700",
-                                                                ].join(" ")}
+                                                                ].join(
+                                                                    " "
+                                                                )}
                                                             >
                                                                 {day.isSchoolDay
                                                                     ? "School Open"
@@ -635,21 +693,27 @@ export default function SchoolCalendar() {
                                                             </span>
                                                         </td>
 
+
                                                         <td className="px-5 py-4">
+
                                                             <p className="text-sm font-medium text-slate-800">
                                                                 {day.title ||
                                                                     "—"}
                                                             </p>
 
                                                             {day.notes && (
-                                                                <p className="mt-1 text-xs text-slate-500">
+                                                                <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">
                                                                     {day.notes}
                                                                 </p>
                                                             )}
+
                                                         </td>
 
+
                                                         <td className="px-5 py-4">
+
                                                             <div className="flex justify-end gap-2">
+
                                                                 <button
                                                                     type="button"
                                                                     onClick={() =>
@@ -657,10 +721,11 @@ export default function SchoolCalendar() {
                                                                             day
                                                                         )
                                                                     }
-                                                                    className="rounded-lg border px-3 py-2 text-xs"
+                                                                    className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700"
                                                                 >
                                                                     Edit
                                                                 </button>
+
 
                                                                 <button
                                                                     type="button"
@@ -669,23 +734,31 @@ export default function SchoolCalendar() {
                                                                             day
                                                                         )
                                                                     }
-                                                                    className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600"
+                                                                    className="rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600"
                                                                 >
                                                                     Remove
                                                                 </button>
+
                                                             </div>
+
                                                         </td>
                                                     </tr>
                                                 )
                                             )}
+
                                         </tbody>
                                     </table>
+
                                 </div>
                             )}
+
                         </section>
+
                     </div>
+
                 </div>
-            </main>
+
+            </section>
         </AppLayout>
     );
 }

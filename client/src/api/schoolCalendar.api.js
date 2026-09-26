@@ -1,7 +1,8 @@
 /**
  * School Calendar API
  *
- * Provides Admin access to date-specific School Calendar overrides.
+ * Provides Administrator access to date-specific School Calendar
+ * exceptions such as holidays, closures and special school days.
  */
 
 import {
@@ -56,7 +57,7 @@ export async function updateSchoolCalendarDay(
 }
 
 
-// Deletes an override and restores the normal weekly rule.
+// Deletes one School Calendar override.
 export async function deleteSchoolCalendarDay(
     id
 ) {
