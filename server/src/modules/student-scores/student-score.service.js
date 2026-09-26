@@ -1,21 +1,17 @@
 /**
  * Student Score Service Module
  *
- * This module contains the academic rules governing score entry.
+ * Enforces academic correctness and role-based Score access.
  *
- * Before a score is stored, this service verifies:
+ * ADMIN:
+ * - may view, create and edit Scores across all Classes.
  *
- * 1. The assessment exists.
- * 2. The enrollment exists.
- * 3. The assessment is active.
- * 4. The student's enrollment is active.
- * 5. The student belongs to the correct class.
- * 6. The student belongs to the correct term.
- * 7. The academic year matches.
- * 8. The score does not exceed the assessment's maxScore.
- * 9. A duplicate score does not already exist.
+ * TEACHER:
+ * - may view, create and edit Scores only for Classes assigned
+ *   to them for the relevant Academic Year and Term.
+ * - may be assigned to multiple Classes.
  *
- * This is the main protection against incorrect academic records.
+ * All Teacher restrictions are enforced on the backend.
  */
 
 import {
@@ -32,17 +28,25 @@ import {
 } from "../enrollments/enrollment.repository.js";
 
 import {
+    findCurrentAcademicYear,
+    findCurrentTermForAcademicYear,
+} from "../classes/class.repository.js";
+
+import {
     createManyStudentScores,
     createStudentScore,
     findStudentScoreByAssessmentAndEnrollment,
     findStudentScoreById,
     findStudentScores,
     findStudentScoresByAssessmentAndEnrollmentIds,
+    findTeacherAccessibleStudentScores,
     updateStudentScore,
 } from "./student-score.repository.js";
 
+import prisma from "../../lib/prisma.js";
 
-// Checks whether a score belongs to the correct academic context.
+
+// Checks academic consistency before a Score is stored.
 function validateScoreContext(
     assessment,
     enrollment,
@@ -89,8 +93,7 @@ function validateScoreContext(
     }
 
     if (
-        assessment.term
-            .academicYearId !==
+        assessment.term.academicYearId !==
         enrollment.academicYearId
     ) {
         throw new AppError(
@@ -111,28 +114,152 @@ function validateScoreContext(
 }
 
 
-// Creates one score after validating the assessment, enrollment, score range, and duplicates.
+// Checks whether a Teacher is assigned to the requested Class
+// for the exact Academic Year and Term.
+async function ensureTeacherClassAccess({
+    user,
+    classId,
+    academicYearId,
+    termId,
+}) {
+    if (
+        user.role ===
+        "ADMIN"
+    ) {
+        return;
+    }
+
+    if (
+        user.role !==
+        "TEACHER"
+    ) {
+        throw new AppError(
+            "You are not allowed to manage Student Scores.",
+            403
+        );
+    }
+
+    const assignment =
+        await prisma.teacherClassAssignment.findFirst({
+            where: {
+                teacherId:
+                    user.id,
+
+                classId,
+
+                academicYearId,
+
+                termId,
+            },
+
+            select: {
+                id:
+                    true,
+            },
+        });
+
+    if (
+        !assignment
+    ) {
+        throw new AppError(
+            "You are not assigned to this Class for this Academic Year and Term.",
+            403
+        );
+    }
+}
+
+
+// Verifies Teacher access through an Assessment.
+async function ensureAssessmentAccess(
+    user,
+    assessment
+) {
+    await ensureTeacherClassAccess({
+        user,
+
+        classId:
+            assessment.classId,
+
+        academicYearId:
+            assessment.term.academicYearId,
+
+        termId:
+            assessment.termId,
+    });
+}
+
+
+// Resolves the current Academic Year and Term for Teacher list queries.
+async function resolveCurrentPeriod() {
+    const academicYear =
+        await findCurrentAcademicYear();
+
+    if (
+        !academicYear
+    ) {
+        throw new AppError(
+            "No current Academic Year has been configured.",
+            409
+        );
+    }
+
+    const term =
+        await findCurrentTermForAcademicYear(
+            academicYear.id
+        );
+
+    if (
+        !term
+    ) {
+        throw new AppError(
+            "No current Term has been configured.",
+            409
+        );
+    }
+
+    return {
+        academicYearId:
+            academicYear.id,
+
+        termId:
+            term.id,
+    };
+}
+
+
+// Creates one Student Score.
 export async function createStudentScoreService(
-    data
+    data,
+    user
 ) {
     const assessment =
         await findAssessmentById(
             data.assessmentId
         );
 
-    if (!assessment) {
+    if (
+        !assessment
+    ) {
         throw new AppError(
             "Assessment not found.",
             404
         );
     }
 
+    // Security check happens before Score creation.
+    await ensureAssessmentAccess(
+        user,
+        assessment
+    );
+
     const enrollment =
         await findEnrollmentById(
             data.enrollmentId
         );
 
-    if (!enrollment) {
+    if (
+        !enrollment
+    ) {
         throw new AppError(
             "Enrollment not found.",
             404
@@ -151,7 +278,9 @@ export async function createStudentScoreService(
             data.enrollmentId
         );
 
-    if (existingScore) {
+    if (
+        existingScore
+    ) {
         throw new AppError(
             "A score has already been recorded for this student and assessment.",
             409
@@ -171,25 +300,37 @@ export async function createStudentScoreService(
 }
 
 
-// Creates scores for several students after validating the entire batch first.
+// Creates Scores for multiple Students.
+// The entire batch is rejected if any Student or Assessment
+// falls outside the Teacher's authorized Class context.
 export async function createBulkStudentScoresService(
-    data
+    data,
+    user
 ) {
     const assessment =
         await findAssessmentById(
             data.assessmentId
         );
 
-    if (!assessment) {
+    if (
+        !assessment
+    ) {
         throw new AppError(
             "Assessment not found.",
             404
         );
     }
 
+    await ensureAssessmentAccess(
+        user,
+        assessment
+    );
+
     const enrollmentIds =
         data.records.map(
-            (record) =>
+            (
+                record
+            ) =>
                 record.enrollmentId
         );
 
@@ -211,7 +352,9 @@ export async function createBulkStudentScoresService(
     const enrollmentMap =
         new Map(
             enrollments.map(
-                (enrollment) => [
+                (
+                    enrollment
+                ) => [
                     enrollment.id,
                     enrollment,
                 ]
@@ -241,7 +384,8 @@ export async function createBulkStudentScoresService(
         );
 
     if (
-        existingScores.length > 0
+        existingScores.length >
+        0
     ) {
         throw new AppError(
             "One or more students already have a score for this assessment.",
@@ -251,7 +395,9 @@ export async function createBulkStudentScoresService(
 
     const records =
         data.records.map(
-            (record) => ({
+            (
+                record
+            ) => ({
                 assessmentId:
                     data.assessmentId,
 
@@ -282,52 +428,113 @@ export async function createBulkStudentScoresService(
 }
 
 
-// Returns score records matching query filters supplied by the API.
+// Returns Student Scores using role-aware restrictions.
 export async function getStudentScoresService(
-    filters
+    filters,
+    user
 ) {
-    return findStudentScores(
-        filters
-    );
+    if (
+        user.role ===
+        "ADMIN"
+    ) {
+        return findStudentScores(
+            filters
+        );
+    }
+
+    if (
+        user.role !==
+        "TEACHER"
+    ) {
+        throw new AppError(
+            "You are not allowed to view Student Scores.",
+            403
+        );
+    }
+
+    const {
+        academicYearId,
+        termId,
+    } =
+        await resolveCurrentPeriod();
+
+    if (
+        filters.termId &&
+        filters.termId !==
+        termId
+    ) {
+        throw new AppError(
+            "Teachers can only access Scores for the current Term.",
+            403
+        );
+    }
+
+    return findTeacherAccessibleStudentScores({
+        ...filters,
+
+        teacherId:
+            user.id,
+
+        academicYearId,
+
+        termId,
+    });
 }
 
 
-// Retrieves one score record and returns a clean 404 when it does not exist.
+// Returns one Score after checking Teacher Class access.
 export async function getStudentScoreByIdService(
-    id
+    id,
+    user
 ) {
     const studentScore =
         await findStudentScoreById(
             id
         );
 
-    if (!studentScore) {
+    if (
+        !studentScore
+    ) {
         throw new AppError(
             "Student score not found.",
             404
         );
     }
+
+    await ensureAssessmentAccess(
+        user,
+        studentScore.assessment
+    );
 
     return studentScore;
 }
 
 
-// Updates an existing score while rechecking its maximum score and academic context.
+// Updates an existing Score after rechecking both authorization
+// and academic correctness.
 export async function updateStudentScoreService(
     id,
-    data
+    data,
+    user
 ) {
     const studentScore =
         await findStudentScoreById(
             id
         );
 
-    if (!studentScore) {
+    if (
+        !studentScore
+    ) {
         throw new AppError(
             "Student score not found.",
             404
         );
     }
+
+    await ensureAssessmentAccess(
+        user,
+        studentScore.assessment
+    );
 
     validateScoreContext(
         studentScore.assessment,

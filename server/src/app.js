@@ -1,13 +1,19 @@
 /**
  * Main Express Application Module
  *
- * Creates the Express application, installs global middleware, registers
- * feature routes, and installs the shared error handler.
+ * Creates the Express application, installs global security middleware,
+ * registers feature routes, and installs the shared error handler.
  */
 
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import path from "path";
+import { fileURLToPath } from "url";
+import {
+    rateLimit,
+} from "express-rate-limit";
 
 import {
     errorHandler,
@@ -82,14 +88,83 @@ const app =
     express();
 
 
-// Installs global HTTP middleware.
+// Trust the first reverse proxy in production hosting.
+// Required so Express can correctly identify HTTPS requests
+// and client IP addresses behind the hosting provider.
+if (
+    process.env.NODE_ENV ===
+    "production"
+) {
+    app.set(
+        "trust proxy",
+        1
+    );
+}
+
+
+// Adds standard HTTP security headers.
 app.use(
-    cors()
+    helmet()
 );
 
+
+// Keeps CORS available during local development.
+// Production will normally serve the frontend and /api
+// through the same public origin.
+if (
+    process.env.NODE_ENV !==
+    "production"
+) {
+    app.use(
+        cors({
+            origin:
+                true,
+
+            credentials:
+                true,
+        })
+    );
+}
+
+
+// Limits excessive requests across the complete API.
+const apiLimiter =
+    rateLimit({
+        windowMs:
+            15 *
+            60 *
+            1000,
+
+        limit:
+            1000,
+
+        standardHeaders:
+            "draft-8",
+
+        legacyHeaders:
+            false,
+
+        message: {
+            message:
+                "Too many requests. Please try again later.",
+        },
+    });
+
+
 app.use(
-    express.json()
+    "/api",
+    apiLimiter
 );
+
+
+// Prevents excessively large JSON request bodies.
+app.use(
+    express.json({
+        limit:
+            "100kb",
+    })
+);
+
 
 app.use(
     cookieParser()
@@ -177,6 +252,65 @@ app.use(
     attendanceRoutes
 );
 
+
+// Handles unknown API endpoints.
+app.use(
+    "/api",
+    (
+        req,
+        res
+    ) => {
+        return res
+            .status(404)
+            .json({
+                message:
+                    "API endpoint not found.",
+            });
+    }
+);
+
+const __filename =
+    fileURLToPath(
+        import.meta.url
+    );
+
+const __dirname =
+    path.dirname(
+        __filename
+    );
+
+const clientDistPath =
+    path.resolve(
+        __dirname,
+        "../../client/dist"
+    );
+
+
+if (
+    process.env.NODE_ENV ===
+    "production"
+) {
+    app.use(
+        express.static(
+            clientDistPath
+        )
+    );
+
+    app.get(
+        "/{*splat}",
+        (
+            req,
+            res
+        ) => {
+            res.sendFile(
+                path.join(
+                    clientDistPath,
+                    "index.html"
+                )
+            );
+        }
+    );
+}
 
 // Installs the global application error handler last.
 app.use(

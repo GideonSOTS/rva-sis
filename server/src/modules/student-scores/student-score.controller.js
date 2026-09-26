@@ -1,15 +1,13 @@
 /**
  * Student Score Controller Module
  *
- * Controllers handle the HTTP side of Student Scores.
+ * Handles Student Score HTTP requests.
  *
- * Their job is to:
- * - read request data
- * - validate request data
- * - call the appropriate service
- * - return the correct HTTP response
+ * The authenticated req.user is passed into every Score service
+ * that Teachers can access.
  *
- * Academic rules are intentionally kept inside the service layer.
+ * This ensures authorization happens on the server rather than
+ * depending on frontend visibility.
  */
 
 import {
@@ -28,7 +26,7 @@ import {
 } from "./student-score.validation.js";
 
 
-// Handles POST /api/student-scores and records one student's assessment score.
+// Handles POST /api/student-scores.
 export async function createStudentScore(
     req,
     res,
@@ -58,7 +56,8 @@ export async function createStudentScore(
     try {
         const studentScore =
             await createStudentScoreService(
-                validationResult.data
+                validationResult.data,
+                req.user
             );
 
         return res
@@ -69,13 +68,17 @@ export async function createStudentScore(
 
                 studentScore,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles POST /api/student-scores/bulk for entering one assessment for many students.
+// Handles POST /api/student-scores/bulk.
 export async function createBulkStudentScores(
     req,
     res,
@@ -105,7 +108,8 @@ export async function createBulkStudentScores(
     try {
         const result =
             await createBulkStudentScoresService(
-                validationResult.data
+                validationResult.data,
+                req.user
             );
 
         return res
@@ -116,13 +120,17 @@ export async function createBulkStudentScores(
 
                 ...result,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles GET /api/student-scores and returns scores using optional filters.
+// Handles GET /api/student-scores.
 export async function getStudentScores(
     req,
     res,
@@ -152,7 +160,8 @@ export async function getStudentScores(
     try {
         const studentScores =
             await getStudentScoresService(
-                validationResult.data
+                validationResult.data,
+                req.user
             );
 
         return res
@@ -160,24 +169,33 @@ export async function getStudentScores(
             .json({
                 studentScores,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles GET /api/student-scores/:id and returns one score by its database ID.
+// Handles GET /api/student-scores/:id.
 export async function getStudentScoreById(
     req,
     res,
     next
 ) {
     const id =
-        Number(req.params.id);
+        Number(
+            req.params.id
+        );
 
     if (
-        !Number.isInteger(id) ||
-        id <= 0
+        !Number.isInteger(
+            id
+        ) ||
+        id <=
+        0
     ) {
         return res
             .status(400)
@@ -190,7 +208,8 @@ export async function getStudentScoreById(
     try {
         const studentScore =
             await getStudentScoreByIdService(
-                id
+                id,
+                req.user
             );
 
         return res
@@ -198,24 +217,33 @@ export async function getStudentScoreById(
             .json({
                 studentScore,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles PATCH /api/student-scores/:id and changes an existing score safely.
+// Handles PATCH /api/student-scores/:id.
 export async function updateStudentScore(
     req,
     res,
     next
 ) {
     const id =
-        Number(req.params.id);
+        Number(
+            req.params.id
+        );
 
     if (
-        !Number.isInteger(id) ||
-        id <= 0
+        !Number.isInteger(
+            id
+        ) ||
+        id <=
+        0
     ) {
         return res
             .status(400)
@@ -250,7 +278,8 @@ export async function updateStudentScore(
         const studentScore =
             await updateStudentScoreService(
                 id,
-                validationResult.data
+                validationResult.data,
+                req.user
             );
 
         return res
@@ -261,7 +290,11 @@ export async function updateStudentScore(
 
                 studentScore,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }

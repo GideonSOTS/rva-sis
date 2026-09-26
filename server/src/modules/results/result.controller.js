@@ -1,10 +1,11 @@
 /**
  * Result Controller Module
  *
- * Controllers translate HTTP requests into Result service operations.
+ * Translates authenticated HTTP requests into Result service operations.
  *
- * They validate request data, call the business logic, and return
- * appropriate HTTP responses.
+ * The authenticated req.user object is deliberately passed into
+ * Teacher-accessible Result services so authorization is enforced
+ * by the backend rather than relying on frontend visibility.
  */
 
 import {
@@ -20,7 +21,7 @@ import {
 } from "./result.validation.js";
 
 
-// Handles POST /api/results/generate and creates or refreshes a draft quarter result.
+// Handles POST /api/results/generate and prepares a cumulative draft Result.
 export async function generateResult(
     req,
     res,
@@ -31,6 +32,7 @@ export async function generateResult(
             .safeParse(
                 req.body
             );
+
 
     if (
         !validation.success
@@ -48,11 +50,14 @@ export async function generateResult(
             });
     }
 
+
     try {
         const result =
             await generateResultService(
-                validation.data
+                validation.data,
+                req.user
             );
+
 
         return res
             .status(200)
@@ -62,13 +67,17 @@ export async function generateResult(
 
                 result,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles GET /api/results and returns generated result records.
+// Handles GET /api/results and returns role-restricted Result records.
 export async function getResults(
     req,
     res,
@@ -79,6 +88,7 @@ export async function getResults(
             .safeParse(
                 req.query
             );
+
 
     if (
         !validation.success
@@ -96,24 +106,31 @@ export async function getResults(
             });
     }
 
+
     try {
         const results =
             await getResultsService(
-                validation.data
+                validation.data,
+                req.user
             );
+
 
         return res
             .status(200)
             .json({
                 results,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles GET /api/results/:id and returns one complete result snapshot.
+// Handles GET /api/results/:id and enforces access to the Result's Class.
 export async function getResultById(
     req,
     res,
@@ -124,38 +141,48 @@ export async function getResultById(
             req.params.id
         );
 
+
     if (
         !Number.isInteger(
             id
         ) ||
-        id <= 0
+        id <=
+        0
     ) {
         return res
             .status(400)
             .json({
                 message:
-                    "Invalid result ID.",
+                    "Invalid Result ID.",
             });
     }
+
 
     try {
         const result =
             await getResultByIdService(
-                id
+                id,
+                req.user
             );
+
 
         return res
             .status(200)
             .json({
                 result,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }
 
 
-// Handles POST /api/results/:id/publish and locks a completed checkpoint as official.
+// Handles POST /api/results/:id/publish and publishes an official Result.
+// The route itself restricts this operation to ADMIN.
 export async function publishResult(
     req,
     res,
@@ -166,19 +193,22 @@ export async function publishResult(
             req.params.id
         );
 
+
     if (
         !Number.isInteger(
             id
         ) ||
-        id <= 0
+        id <=
+        0
     ) {
         return res
             .status(400)
             .json({
                 message:
-                    "Invalid result ID.",
+                    "Invalid Result ID.",
             });
     }
+
 
     try {
         const result =
@@ -186,18 +216,23 @@ export async function publishResult(
                 id
             );
 
+
         return res
             .status(200)
             .json({
                 message:
                     result.quarter ===
                     "FOURTH"
-                        ? "Final term result published successfully."
-                        : "Quarter result published successfully.",
+                        ? "Final Term Result published successfully."
+                        : "Quarter Result published successfully.",
 
                 result,
             });
-    } catch (error) {
-        next(error);
+    } catch (
+        error
+    ) {
+        next(
+            error
+        );
     }
 }

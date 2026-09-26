@@ -1,15 +1,22 @@
 /**
  * Authentication Routes
  *
- * Public routes:
+ * Public:
  * - authentication health check
  * - parent registration
  * - login
  *
- * Protected account creation is reserved for administrators.
+ * Protected:
+ * - administrator system-user creation
+ * - current user
+ * - logout
  */
 
 import express from "express";
+
+import {
+    rateLimit,
+} from "express-rate-limit";
 
 import {
     checkAuth,
@@ -32,6 +39,57 @@ const router =
     express.Router();
 
 
+// Protects login against password-guessing attacks.
+const loginLimiter =
+    rateLimit({
+        windowMs:
+            15 *
+            60 *
+            1000,
+
+        limit:
+            10,
+
+        standardHeaders:
+            "draft-8",
+
+        legacyHeaders:
+            false,
+
+        skipSuccessfulRequests:
+            true,
+
+        message: {
+            message:
+                "Too many unsuccessful login attempts. Please try again later.",
+        },
+    });
+
+
+// Protects public Parent registration against automated abuse.
+const parentRegistrationLimiter =
+    rateLimit({
+        windowMs:
+            60 *
+            60 *
+            1000,
+
+        limit:
+            10,
+
+        standardHeaders:
+            "draft-8",
+
+        legacyHeaders:
+            false,
+
+        message: {
+            message:
+                "Too many registration attempts. Please try again later.",
+        },
+    });
+
+
 // Returns authentication module status.
 router.get(
     "/",
@@ -39,14 +97,15 @@ router.get(
 );
 
 
-// Allows parents to create their own parent account.
+// Allows Parents to create their own Parent account.
 router.post(
     "/register/parent",
+    parentRegistrationLimiter,
     registerParent
 );
 
 
-// Allows administrators to create other system users.
+// Allows Administrators to create other system users.
 router.post(
     "/register",
     authenticate,
@@ -60,6 +119,7 @@ router.post(
 // Authenticates an existing system user.
 router.post(
     "/login",
+    loginLimiter,
     loginUser
 );
 
@@ -85,66 +145,11 @@ router.get(
         req,
         res
     ) => {
-        res.json(
-            req.user
-        );
-    }
-);
-
-
-// Provides an administrator-only test endpoint.
-router.get(
-    "/admin",
-    authenticate,
-    authorize(
-        "ADMIN"
-    ),
-    (
-        req,
-        res
-    ) => {
-        res.json({
-            message:
-                "Welcome Administrator.",
-        });
-    }
-);
-
-
-// Provides a teacher-only test endpoint.
-router.get(
-    "/teacher",
-    authenticate,
-    authorize(
-        "TEACHER"
-    ),
-    (
-        req,
-        res
-    ) => {
-        res.json({
-            message:
-                "Welcome Teacher.",
-        });
-    }
-);
-
-
-// Provides a parent-only test endpoint.
-router.get(
-    "/parent",
-    authenticate,
-    authorize(
-        "PARENT"
-    ),
-    (
-        req,
-        res
-    ) => {
-        res.json({
-            message:
-                "Welcome Parent.",
-        });
+        return res
+            .status(200)
+            .json(
+                req.user
+            );
     }
 );
 

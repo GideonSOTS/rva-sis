@@ -1,18 +1,57 @@
 /**
  * Result Repository Module
  *
- * This module contains all Prisma/database operations needed by
- * the Results feature.
+ * Contains all Prisma/database operations used by Results.
  *
- * It deliberately contains no grading or cumulative-result logic.
- * Those rules belong in result.service.js and grading.service.js.
+ * ADMIN queries may access every Result.
+ *
+ * TEACHER queries are restricted through
+ * Class.teacherClassAssignments for the relevant
+ * Academic Year and Term.
+ *
+ * Access control is ultimately enforced by result.service.js,
+ * while this repository provides the role-aware database queries.
  */
 
 import prisma from
     "../../lib/prisma.js";
 
 
-// Finds the full enrollment context required to calculate a student's result.
+// Defines the standard Result include structure used throughout the module.
+const resultInclude = {
+    enrollment: {
+        include: {
+            student:
+                true,
+
+            class:
+                true,
+
+            academicYear:
+                true,
+
+            term:
+                true,
+        },
+    },
+
+    subjects: {
+        include: {
+            subject:
+                true,
+        },
+
+        orderBy: {
+            subject: {
+                name:
+                    "asc",
+            },
+        },
+    },
+};
+
+
+// Finds the complete Enrollment context required for Result calculations.
 export async function findResultEnrollmentById(
     id
 ) {
@@ -39,7 +78,26 @@ export async function findResultEnrollmentById(
 }
 
 
-// Finds all active assessments expected for the student's class and cumulative quarter range.
+// Checks whether a Teacher is assigned to a specific Class and school period.
+export async function findTeacherResultAssignment({
+    teacherId,
+    classId,
+    academicYearId,
+    termId,
+}) {
+    return prisma.teacherClassAssignment
+        .findFirst({
+            where: {
+                teacherId,
+                classId,
+                academicYearId,
+                termId,
+            },
+        });
+}
+
+
+// Finds all active Assessments expected for a Class and cumulative quarter range.
 export async function findExpectedAssessments({
     classId,
     termId,
@@ -81,7 +139,7 @@ export async function findExpectedAssessments({
 }
 
 
-// Finds the student's score records for the assessments participating in the result.
+// Finds the Student's Score records participating in a Result.
 export async function findScoresForResult({
     enrollmentId,
     assessmentIds,
@@ -109,7 +167,7 @@ export async function findScoresForResult({
 }
 
 
-// Finds a generated result for one enrollment and quarter.
+// Finds one generated Result using Enrollment and Quarter.
 export async function findResultByEnrollmentAndQuarter(
     enrollmentId,
     quarter
@@ -117,49 +175,19 @@ export async function findResultByEnrollmentAndQuarter(
     return prisma.result
         .findUnique({
             where: {
-                enrollmentId_quarter:
-                    {
-                        enrollmentId,
-                        quarter,
-                    },
-            },
-
-            include: {
-                enrollment: {
-                    include: {
-                        student:
-                            true,
-
-                        class:
-                            true,
-
-                        academicYear:
-                            true,
-
-                        term:
-                            true,
-                    },
-                },
-
-                subjects: {
-                    include: {
-                        subject:
-                            true,
-                    },
-
-                    orderBy: {
-                        subject: {
-                            name:
-                                "asc",
-                        },
-                    },
+                enrollmentId_quarter: {
+                    enrollmentId,
+                    quarter,
                 },
             },
+
+            include:
+                resultInclude,
         });
 }
 
 
-// Creates or refreshes a DRAFT result and replaces its subject calculations atomically.
+// Creates or refreshes a DRAFT Result and replaces its subject calculations atomically.
 export async function saveDraftResult({
     enrollmentId,
     quarter,
@@ -172,21 +200,23 @@ export async function saveDraftResult({
     subjectResults,
 }) {
     return prisma.$transaction(
-        async (tx) => {
+        async (
+            tx
+        ) => {
             const result =
                 await tx.result
                     .upsert({
                         where: {
-                            enrollmentId_quarter:
-                                {
-                                    enrollmentId,
-                                    quarter,
-                                },
+                            enrollmentId_quarter: {
+                                enrollmentId,
+                                quarter,
+                            },
                         },
 
                         create: {
                             enrollmentId,
                             quarter,
+
                             status:
                                 "DRAFT",
 
@@ -208,6 +238,7 @@ export async function saveDraftResult({
                         },
                     });
 
+
             await tx.resultSubject
                 .deleteMany({
                     where: {
@@ -215,6 +246,7 @@ export async function saveDraftResult({
                             result.id,
                     },
                 });
+
 
             if (
                 subjectResults.length >
@@ -236,6 +268,7 @@ export async function saveDraftResult({
                     });
             }
 
+
             return tx.result
                 .findUnique({
                     where: {
@@ -243,44 +276,15 @@ export async function saveDraftResult({
                             result.id,
                     },
 
-                    include: {
-                        enrollment: {
-                            include: {
-                                student:
-                                    true,
-
-                                class:
-                                    true,
-
-                                academicYear:
-                                    true,
-
-                                term:
-                                    true,
-                            },
-                        },
-
-                        subjects: {
-                            include: {
-                                subject:
-                                    true,
-                            },
-
-                            orderBy: {
-                                subject: {
-                                    name:
-                                        "asc",
-                                },
-                            },
-                        },
-                    },
+                    include:
+                        resultInclude,
                 });
         }
     );
 }
 
 
-// Marks a complete draft result as officially published.
+// Marks a completed draft Result as officially published.
 export async function publishResultById(
     id
 ) {
@@ -298,35 +302,13 @@ export async function publishResultById(
                     new Date(),
             },
 
-            include: {
-                enrollment: {
-                    include: {
-                        student:
-                            true,
-
-                        class:
-                            true,
-
-                        academicYear:
-                            true,
-
-                        term:
-                            true,
-                    },
-                },
-
-                subjects: {
-                    include: {
-                        subject:
-                            true,
-                    },
-                },
-            },
+            include:
+                resultInclude,
         });
 }
 
 
-// Finds one result by its primary ID.
+// Finds one Result by primary ID without role restrictions.
 export async function findResultById(
     id
 ) {
@@ -336,35 +318,13 @@ export async function findResultById(
                 id,
             },
 
-            include: {
-                enrollment: {
-                    include: {
-                        student:
-                            true,
-
-                        class:
-                            true,
-
-                        academicYear:
-                            true,
-
-                        term:
-                            true,
-                    },
-                },
-
-                subjects: {
-                    include: {
-                        subject:
-                            true,
-                    },
-                },
-            },
+            include:
+                resultInclude,
         });
 }
 
 
-// Returns generated results using optional academic filters.
+// Returns unrestricted Results for Administrator access.
 export async function findResults({
     enrollmentId,
     studentId,
@@ -375,76 +335,162 @@ export async function findResults({
 }) {
     const where = {};
 
-    if (enrollmentId) {
+
+    if (
+        enrollmentId
+    ) {
         where.enrollmentId =
             enrollmentId;
     }
 
-    if (quarter) {
+
+    if (
+        quarter
+    ) {
         where.quarter =
             quarter;
     }
 
-    if (status) {
+
+    if (
+        status
+    ) {
         where.status =
             status;
     }
 
-    const enrollment =
+
+    const enrollmentWhere =
         {};
 
-    if (studentId) {
-        enrollment.studentId =
+
+    if (
+        studentId
+    ) {
+        enrollmentWhere.studentId =
             studentId;
     }
 
-    if (termId) {
-        enrollment.termId =
+
+    if (
+        termId
+    ) {
+        enrollmentWhere.termId =
             termId;
     }
 
-    if (classId) {
-        enrollment.classId =
+
+    if (
+        classId
+    ) {
+        enrollmentWhere.classId =
             classId;
     }
 
+
     if (
         Object.keys(
-            enrollment
-        ).length > 0
+            enrollmentWhere
+        ).length >
+        0
     ) {
         where.enrollment =
-            enrollment;
+            enrollmentWhere;
     }
+
 
     return prisma.result
         .findMany({
             where,
 
-            include: {
-                enrollment: {
-                    include: {
-                        student:
-                            true,
+            include:
+                resultInclude,
 
-                        class:
-                            true,
+            orderBy: {
+                createdAt:
+                    "desc",
+            },
+        });
+}
 
-                        academicYear:
-                            true,
 
-                        term:
-                            true,
-                    },
-                },
+// Returns only Results belonging to Classes assigned to a Teacher
+// for the resolved current Academic Year and Term.
+export async function findTeacherAccessibleResults({
+    teacherId,
+    academicYearId,
+    termId,
+    enrollmentId,
+    studentId,
+    classId,
+    quarter,
+    status,
+}) {
+    const where = {
+        enrollment: {
+            academicYearId,
 
-                subjects: {
-                    include: {
-                        subject:
-                            true,
+            termId,
+
+            class: {
+                teacherClassAssignments: {
+                    some: {
+                        teacherId,
+                        academicYearId,
+                        termId,
                     },
                 },
             },
+        },
+    };
+
+
+    if (
+        enrollmentId
+    ) {
+        where.enrollmentId =
+            enrollmentId;
+    }
+
+
+    if (
+        quarter
+    ) {
+        where.quarter =
+            quarter;
+    }
+
+
+    if (
+        status
+    ) {
+        where.status =
+            status;
+    }
+
+
+    if (
+        studentId
+    ) {
+        where.enrollment.studentId =
+            studentId;
+    }
+
+
+    if (
+        classId
+    ) {
+        where.enrollment.classId =
+            classId;
+    }
+
+
+    return prisma.result
+        .findMany({
+            where,
+
+            include:
+                resultInclude,
 
             orderBy: {
                 createdAt:

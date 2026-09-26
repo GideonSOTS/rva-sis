@@ -1,12 +1,16 @@
 /**
  * Authentication Controller
  *
- * Handles HTTP requests for:
+ * Handles:
  * - authentication health checks
  * - protected system-user creation
- * - public parent registration
+ * - public Parent registration
  * - login
  * - logout
+ *
+ * Authentication cookies automatically use secure HTTPS mode
+ * when NODE_ENV=production while remaining compatible with
+ * local HTTP/hotspot development.
  */
 
 import {
@@ -23,6 +27,28 @@ import {
 } from "./auth.validation.js";
 
 
+const isProduction =
+    process.env.NODE_ENV ===
+    "production";
+
+
+// Central cookie configuration prevents login/logout settings
+// from drifting apart.
+const authenticationCookieOptions = {
+    httpOnly:
+        true,
+
+    sameSite:
+        "lax",
+
+    secure:
+        isProduction,
+
+    path:
+        "/",
+};
+
+
 // Returns authentication module status.
 export async function checkAuth(
     req,
@@ -31,7 +57,7 @@ export async function checkAuth(
     const response =
         await checkAuthService();
 
-    res
+    return res
         .status(200)
         .json(
             response
@@ -40,6 +66,7 @@ export async function checkAuth(
 
 
 // Creates a system user account.
+// Access is restricted to ADMIN by auth.route.js.
 export async function registerUser(
     req,
     res
@@ -106,7 +133,7 @@ export async function registerUser(
 }
 
 
-// Creates a parent User and ParentProfile through public parent registration.
+// Creates a Parent User and ParentProfile through public registration.
 export async function registerParent(
     req,
     res
@@ -176,7 +203,7 @@ export async function registerParent(
 }
 
 
-// Authenticates a user and writes the access token cookie.
+// Authenticates a user and writes the access-token cookie.
 export async function loginUser(
     req,
     res
@@ -216,14 +243,7 @@ export async function loginUser(
             "accessToken",
             token,
             {
-                httpOnly:
-                    true,
-
-                sameSite:
-                    "lax",
-
-                secure:
-                    false,
+                ...authenticationCookieOptions,
 
                 maxAge:
                     24 *
@@ -277,16 +297,7 @@ export async function logoutUser(
 ) {
     res.clearCookie(
         "accessToken",
-        {
-            httpOnly:
-                true,
-
-            sameSite:
-                "lax",
-
-            secure:
-                false,
-        }
+        authenticationCookieOptions
     );
 
     return res

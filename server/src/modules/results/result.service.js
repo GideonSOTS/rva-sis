@@ -1,22 +1,21 @@
 /**
  * Result Service Module
  *
- * This module contains the main academic calculation rules.
+ * Contains Result calculations and backend access-control rules.
  *
- * Result progression:
+ * ADMIN:
+ * - may generate and view Results for every Class.
+ * - may publish completed Results.
  *
- * FIRST  → Quarter 1 only
- * SECOND → Quarter 1 + Quarter 2
- * THIRD  → Quarter 1 + Quarter 2 + Quarter 3
- * FOURTH → Quarter 1 + Quarter 2 + Quarter 3 + Quarter 4
+ * TEACHER:
+ * - may generate and view Results only for Classes assigned
+ *   to them for the relevant Academic Year and Term.
+ * - lists Results only from the current Academic Year and Term.
+ * - cannot publish Results.
  *
- * FOURTH is therefore the final cumulative term result.
- *
- * Important rule:
- * Missing scores are NOT treated as zero.
- *
- * If an expected assessment has no recorded score, the affected
- * subject and overall result remain incomplete and cannot be published.
+ * Missing Scores are never silently treated as zero.
+ * An incomplete subject remains incomplete until all expected
+ * Assessment Scores have been entered.
  */
 
 import {
@@ -39,9 +38,16 @@ import {
     findResultEnrollmentById,
     findResults,
     findScoresForResult,
+    findTeacherAccessibleResults,
+    findTeacherResultAssignment,
     publishResultById,
     saveDraftResult,
 } from "./result.repository.js";
+
+import {
+    findCurrentAcademicYear,
+    findCurrentTermForAcademicYear,
+} from "../classes/class.repository.js";
 
 
 // Rounds calculated percentages consistently to two decimal places.
@@ -49,12 +55,106 @@ function roundPercentage(
     value
 ) {
     return Math.round(
-        value * 100
+        value *
+        100
     ) / 100;
 }
 
 
-// Groups expected assessments and recorded scores into subject-level calculations.
+// Verifies that the authenticated user may access an Enrollment's Class.
+async function ensureResultEnrollmentAccess({
+    user,
+    enrollment,
+}) {
+    if (
+        user.role ===
+        "ADMIN"
+    ) {
+        return;
+    }
+
+
+    if (
+        user.role !==
+        "TEACHER"
+    ) {
+        throw new AppError(
+            "You are not allowed to access this Result.",
+            403
+        );
+    }
+
+
+    const assignment =
+        await findTeacherResultAssignment({
+            teacherId:
+                user.id,
+
+            classId:
+                enrollment.classId,
+
+            academicYearId:
+                enrollment.academicYearId,
+
+            termId:
+                enrollment.termId,
+        });
+
+
+    if (
+        !assignment
+    ) {
+        throw new AppError(
+            "You are not assigned to this Student's Class for this Academic Year and Term.",
+            403
+        );
+    }
+}
+
+
+// Resolves the current school period used by Teacher Result listings.
+async function resolveCurrentResultPeriod() {
+    const academicYear =
+        await findCurrentAcademicYear();
+
+
+    if (
+        !academicYear
+    ) {
+        throw new AppError(
+            "No current Academic Year has been configured.",
+            409
+        );
+    }
+
+
+    const term =
+        await findCurrentTermForAcademicYear(
+            academicYear.id
+        );
+
+
+    if (
+        !term
+    ) {
+        throw new AppError(
+            "No current Term has been configured.",
+            409
+        );
+    }
+
+
+    return {
+        academicYearId:
+            academicYear.id,
+
+        termId:
+            term.id,
+    };
+}
+
+
+// Groups expected Assessments and recorded Scores into subject calculations.
 function calculateSubjectResults(
     assessments,
     scores
@@ -62,15 +162,19 @@ function calculateSubjectResults(
     const scoreMap =
         new Map(
             scores.map(
-                (score) => [
+                (
+                    score
+                ) => [
                     score.assessmentId,
                     score,
                 ]
             )
         );
 
+
     const subjects =
         new Map();
+
 
     for (
         const assessment
@@ -102,10 +206,12 @@ function calculateSubjectResults(
             );
         }
 
+
         const subject =
             subjects.get(
                 assessment.subjectId
             );
+
 
         subject.maxScore +=
             assessment.maxScore;
@@ -113,12 +219,16 @@ function calculateSubjectResults(
         subject.expectedAssessments +=
             1;
 
+
         const score =
             scoreMap.get(
                 assessment.id
             );
 
-        if (score) {
+
+        if (
+            score
+        ) {
             subject.scoreEarned +=
                 score.score;
 
@@ -127,19 +237,26 @@ function calculateSubjectResults(
         }
     }
 
+
     return Array.from(
         subjects.values()
     ).map(
-        (subject) => {
+        (
+            subject
+        ) => {
             const missingAssessmentCount =
                 subject.expectedAssessments -
                 subject.recordedAssessments;
+
 
             const isComplete =
                 missingAssessmentCount ===
                 0;
 
-            if (!isComplete) {
+
+            if (
+                !isComplete
+            ) {
                 return {
                     subjectId:
                         subject.subjectId,
@@ -170,14 +287,16 @@ function calculateSubjectResults(
                 };
             }
 
+
             const percentage =
                 roundPercentage(
                     (
                         subject.scoreEarned /
                         subject.maxScore
                     ) *
-                        100
+                    100
                 );
+
 
             const {
                 grade,
@@ -186,6 +305,7 @@ function calculateSubjectResults(
                 gradePercentage(
                     percentage
                 );
+
 
             return {
                 subjectId:
@@ -216,32 +336,46 @@ function calculateSubjectResults(
 }
 
 
-// Generates or refreshes one student's cumulative DRAFT result.
-export async function generateResultService({
-    enrollmentId,
-    quarter,
-}) {
+// Generates or refreshes one Student's cumulative DRAFT Result.
+export async function generateResultService(
+    {
+        enrollmentId,
+        quarter,
+    },
+    user
+) {
     const enrollment =
         await findResultEnrollmentById(
             enrollmentId
         );
 
-    if (!enrollment) {
+
+    if (
+        !enrollment
+    ) {
         throw new AppError(
             "Enrollment not found.",
             404
         );
     }
 
+
+    await ensureResultEnrollmentAccess({
+        user,
+        enrollment,
+    });
+
+
     if (
         enrollment.status !==
         "ACTIVE"
     ) {
         throw new AppError(
-            "Results cannot be generated for an inactive enrollment.",
+            "Results cannot be generated for an inactive Enrollment.",
             400
         );
     }
+
 
     const existingResult =
         await findResultByEnrollmentAndQuarter(
@@ -249,21 +383,23 @@ export async function generateResultService({
             quarter
         );
 
+
     if (
-        existingResult
-            ?.status ===
+        existingResult?.status ===
         "PUBLISHED"
     ) {
         throw new AppError(
-            "This result has already been published and can no longer be regenerated.",
+            "This Result has already been published and can no longer be regenerated.",
             409
         );
     }
+
 
     const quarters =
         getIncludedQuarters(
             quarter
         );
+
 
     const assessments =
         await findExpectedAssessments({
@@ -276,28 +412,33 @@ export async function generateResultService({
             quarters,
         });
 
+
     if (
         assessments.length ===
         0
     ) {
         throw new AppError(
-            "No assessments are available for this reporting period.",
+            "No Assessments are available for this reporting period.",
             400
         );
     }
 
+
     const assessmentIds =
         assessments.map(
-            (assessment) =>
+            (
+                assessment
+            ) =>
                 assessment.id
         );
+
 
     const scores =
         await findScoresForResult({
             enrollmentId,
-
             assessmentIds,
         });
+
 
     const subjectResults =
         calculateSubjectResults(
@@ -305,17 +446,24 @@ export async function generateResultService({
             scores
         );
 
+
     const isComplete =
         subjectResults.every(
-            (subject) =>
+            (
+                subject
+            ) =>
                 subject.isComplete
         );
 
+
     const completeSubjects =
         subjectResults.filter(
-            (subject) =>
+            (
+                subject
+            ) =>
                 subject.isComplete
         );
+
 
     let overallAverage =
         null;
@@ -329,7 +477,10 @@ export async function generateResultService({
     let failedSubjects =
         0;
 
-    if (isComplete) {
+
+    if (
+        isComplete
+    ) {
         overallAverage =
             roundPercentage(
                 completeSubjects.reduce(
@@ -341,25 +492,31 @@ export async function generateResultService({
                         subject.percentage,
                     0
                 ) /
-                    completeSubjects.length
+                completeSubjects.length
             );
+
 
         overallGrade =
             gradePercentage(
                 overallAverage
             ).grade;
 
+
         passedSubjects =
             completeSubjects.filter(
-                (subject) =>
+                (
+                    subject
+                ) =>
                     subject.percentage >=
                     40
             ).length;
+
 
         failedSubjects =
             completeSubjects.length -
             passedSubjects;
     }
+
 
     return saveDraftResult({
         enrollmentId,
@@ -373,43 +530,104 @@ export async function generateResultService({
 
         passedSubjects,
         failedSubjects,
-
         subjectResults,
     });
 }
 
 
-// Returns generated result records using optional filters.
+// Returns generated Results using role-aware access restrictions.
 export async function getResultsService(
-    filters
+    filters,
+    user
 ) {
-    return findResults(
-        filters
-    );
+    if (
+        user.role ===
+        "ADMIN"
+    ) {
+        return findResults(
+            filters
+        );
+    }
+
+
+    if (
+        user.role !==
+        "TEACHER"
+    ) {
+        throw new AppError(
+            "You are not allowed to view Results.",
+            403
+        );
+    }
+
+
+    const {
+        academicYearId,
+        termId,
+    } =
+        await resolveCurrentResultPeriod();
+
+
+    if (
+        filters.termId &&
+        filters.termId !==
+        termId
+    ) {
+        throw new AppError(
+            "Teachers can only access Results for the current Term.",
+            403
+        );
+    }
+
+
+    return findTeacherAccessibleResults({
+        ...filters,
+
+        teacherId:
+            user.id,
+
+        academicYearId,
+
+        termId,
+    });
 }
 
 
-// Returns one generated result or a clean 404 response.
+// Returns one generated Result after enforcing Teacher Class access.
 export async function getResultByIdService(
-    id
+    id,
+    user
 ) {
     const result =
         await findResultById(
             id
         );
 
-    if (!result) {
+
+    if (
+        !result
+    ) {
         throw new AppError(
             "Result not found.",
             404
         );
     }
 
+
+    await ensureResultEnrollmentAccess({
+        user,
+
+        enrollment:
+            result.enrollment,
+    });
+
+
     return result;
 }
 
 
-// Publishes a complete result while enforcing quarter-by-quarter progression.
+// Publishes a complete Result while enforcing quarter progression.
+// This service remains Admin-only through result.routes.js.
 export async function publishResultService(
     id
 ) {
@@ -418,55 +636,66 @@ export async function publishResultService(
             id
         );
 
-    if (!result) {
+
+    if (
+        !result
+    ) {
         throw new AppError(
             "Result not found.",
             404
         );
     }
 
+
     if (
         result.status ===
         "PUBLISHED"
     ) {
         throw new AppError(
-            "This result is already published.",
+            "This Result is already published.",
             409
         );
     }
+
 
     if (
         !result.isComplete
     ) {
         throw new AppError(
-            "This result is incomplete. Enter all expected assessment scores before publishing.",
+            "This Result is incomplete. Enter all expected Assessment Scores before publishing.",
             400
         );
     }
+
 
     const previousQuarter =
         getPreviousQuarter(
             result.quarter
         );
 
-    if (previousQuarter) {
+
+    if (
+        previousQuarter
+    ) {
         const previousResult =
             await findResultByEnrollmentAndQuarter(
                 result.enrollmentId,
                 previousQuarter
             );
 
+
         if (
             !previousResult ||
             previousResult.status !==
-                "PUBLISHED"
+            "PUBLISHED"
         ) {
             throw new AppError(
-                `The ${previousQuarter.toLowerCase()} quarter result must be published first.`,
+                `The ${previousQuarter.toLowerCase()} quarter Result must be published first.`,
                 400
             );
         }
     }
+
 
     return publishResultById(
         id
