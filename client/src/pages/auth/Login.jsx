@@ -32,6 +32,9 @@ import {
     useAuth,
 } from "../../hooks/useAuth.js";
 
+import rvaLogo from
+    "../../assets/home/rva-logo.png";
+
 
 // Displays and processes the RVA SIS sign-in form.
 export default function Login() {
@@ -171,9 +174,16 @@ async function handleSubmit(
 
                 {/* School identity */}
                 <div className="mb-6 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-800 text-sm font-bold text-white">
-                        RVA
-                    </div>
+                    <Link
+                        to="/"
+                            className="mx-auto block w-fit"
+>
+                                <img
+                                src={rvaLogo}
+                                alt="Royal Vision Academy"
+                            className="h-16 w-16 object-contain sm:h-20 sm:w-20"
+                        />
+                    </Link>
 
                     <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
                         Royal Vision Academy
@@ -326,7 +336,12 @@ async function handleSubmit(
                     </form>
                 </section>
 
-
+<Link
+    to="/"
+    className="inline-flex items-center gap-2 text-sm font-medium text-[#0b2f5b] hover:underline"
+>
+    ← Back to Home
+</Link>
                 {/* Simple footer */}
                 <p className="mt-5 text-center text-xs text-slate-500">
                     Secure access to Royal Vision Academy SIS

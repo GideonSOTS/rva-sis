@@ -28,6 +28,8 @@ import {
     apiRequest,
 } from "../../api/client.js";
 
+import rvaLogo from
+    "../../assets/home/rva-logo.png";
 
 const INITIAL_FORM = {
     name: "",
@@ -193,18 +195,20 @@ export default function ParentSignUp() {
 
                 {/* School identity */}
                 <header className="mb-6 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-800 text-sm font-bold text-white">
-                        RVA
-                    </div>
+    <img
+        src={rvaLogo}
+        alt="Royal Vision Academy"
+        className="mx-auto h-16 w-16 object-contain"
+    />
 
-                    <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
-                        Royal Vision Academy
-                    </h1>
+    <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
+        Royal Vision Academy
+    </h1>
 
-                    <p className="mt-1 text-sm text-slate-500">
-                        Parent Portal
-                    </p>
-                </header>
+    <p className="mt-1 text-sm text-slate-500">
+        Parent Portal
+    </p>
+</header>
 
 
                 <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm sm:p-7">
