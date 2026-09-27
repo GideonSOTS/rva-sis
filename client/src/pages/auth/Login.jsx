@@ -185,7 +185,7 @@ async function handleSubmit(
                         />
                     </Link>
 
-                    <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
+                    <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
                         Royal Vision Academy
                     </h1>
 

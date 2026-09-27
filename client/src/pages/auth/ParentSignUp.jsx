@@ -201,7 +201,7 @@ export default function ParentSignUp() {
         className="mx-auto h-16 w-16 object-contain"
     />
 
-    <h1 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
+    <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
         Royal Vision Academy
     </h1>
 
@@ -484,7 +484,12 @@ export default function ParentSignUp() {
                     </form>
                 </section>
 
-
+<Link
+    to="/"
+    className="inline-flex items-center gap-2 text-sm font-medium text-[#0b2f5b] hover:underline"
+>
+    ← Back to Home
+</Link>
                 <p className="mt-5 text-center text-xs leading-5 text-slate-500">
                     Creating an account does not automatically give access to a student's records. Your child will be linked securely through the school.
                 </p>
