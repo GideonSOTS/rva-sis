@@ -498,3 +498,106 @@ export async function findTeacherAccessibleResults({
             },
         });
 }
+
+// Returns only published Results belonging to Students
+// linked to the authenticated Parent.
+// Returns only published Results belonging to Students
+// linked to the authenticated Parent.
+export async function findParentAccessibleResults({
+    parentId,
+    studentId,
+    termId,
+    classId,
+    quarter,
+}) {
+    const where = {
+        status:
+            "PUBLISHED",
+
+        enrollment: {
+            student: {
+                studentParents: {
+                    some: {
+                        parentId,
+                    },
+                },
+            },
+        },
+    };
+
+
+    if (
+        studentId
+    ) {
+        where.enrollment.studentId =
+            studentId;
+    }
+
+
+    if (
+        termId
+    ) {
+        where.enrollment.termId =
+            termId;
+    }
+
+
+    if (
+        classId
+    ) {
+        where.enrollment.classId =
+            classId;
+    }
+
+
+    if (
+        quarter
+    ) {
+        where.quarter =
+            quarter;
+    }
+
+
+    return prisma.result.findMany({
+        where,
+
+        include:
+            resultInclude,
+
+        orderBy: {
+            createdAt:
+                "desc",
+        },
+    });
+}
+
+
+// Finds one published Result only when its Student
+// is linked to the authenticated Parent.
+export async function findParentAccessibleResultById({
+    resultId,
+    parentId,
+}) {
+    return prisma.result.findFirst({
+        where: {
+            id:
+                resultId,
+
+            status:
+                "PUBLISHED",
+
+            enrollment: {
+                student: {
+                    studentParents: {
+                        some: {
+                            parentId,
+                        },
+                    },
+                },
+            },
+        },
+
+        include:
+            resultInclude,
+    });
+}

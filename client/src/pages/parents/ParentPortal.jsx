@@ -1,18 +1,25 @@
 /**
  * Parent Portal
  *
- * Displays the authenticated Parent's profile, linked children
- * and today's Attendance information.
+ * Displays the authenticated Parent's profile, linked children,
+ * today's Attendance information and published academic Results.
  *
  * Parent users only access their own linked Students.
  * School Calendar closures are displayed globally so a closed day
  * is never confused with a Student absence.
+ *
+ * Result access is restricted by the backend to published Results
+ * belonging to Students linked to the authenticated Parent.
  */
 
 import {
     useEffect,
     useState,
 } from "react";
+
+import {
+    Link,
+} from "react-router-dom";
 
 import AppLayout from
     "../../components/layout/AppLayout.jsx";
@@ -30,6 +37,10 @@ import {
     getMyChildrenAttendanceToday,
 } from "../../api/attendance.api.js";
 
+import {
+    getResults,
+} from "../../api/results.api.js";
+
 
 // Builds the Student's full display name.
 function getStudentName(
@@ -45,7 +56,8 @@ function getStudentName(
 }
 
 
-// Converts a value such as MALE into Male.
+// Converts a value such as MALE or FIRST_QUARTER
+// into readable display text.
 function formatText(
     value
 ) {
@@ -55,19 +67,22 @@ function formatText(
         return "—";
     }
 
-    const text =
-        String(
-            value
-        ).toLowerCase();
-
-    return (
-        text.charAt(
-            0
-        ).toUpperCase() +
-        text.slice(
-            1
+    return String(
+        value
+    )
+        .replaceAll(
+            "_",
+            " "
         )
-    );
+        .toLowerCase()
+        .replace(
+            /\b\w/g,
+            (
+                character
+            ) =>
+                character
+                    .toUpperCase()
+        );
 }
 
 
@@ -189,6 +204,11 @@ export default function ParentPortal() {
     ] = useState([]);
 
     const [
+        results,
+        setResults,
+    ] = useState([]);
+
+    const [
         schoolDay,
         setSchoolDay,
     ] = useState(null);
@@ -208,17 +228,20 @@ export default function ParentPortal() {
         let cancelled =
             false;
 
-        // Loads Parent profile, linked Students and today's Attendance.
+        // Loads Parent profile, linked Students,
+        // today's Attendance and published Results.
         async function loadPortal() {
             const [
                 profileResult,
                 studentsResult,
                 attendanceResult,
+                resultsResult,
             ] =
                 await Promise.allSettled([
                     getMyParentProfile(),
                     getMyStudents(),
                     getMyChildrenAttendanceToday(),
+                    getResults(),
                 ]);
 
             if (
@@ -281,6 +304,43 @@ export default function ParentPortal() {
             }
 
 
+            if (
+    resultsResult.status ===
+    "fulfilled"
+) {
+    const resultData =
+        resultsResult
+            .value
+            ?.results ??
+        resultsResult
+            .value ??
+        [];
+
+
+    if (
+        Array.isArray(
+            resultData
+        )
+    ) {
+        setResults(
+            resultData
+        );
+    } else if (
+        resultData &&
+        typeof resultData ===
+            "object"
+    ) {
+        setResults([
+            resultData,
+        ]);
+    } else {
+        setResults(
+            []
+        );
+    }
+}
+
+
             setLoading(
                 false
             );
@@ -311,6 +371,27 @@ export default function ParentPortal() {
     }
 
 
+    // Finds all published Results returned for one linked Student.
+    function findStudentResults(
+        studentId
+    ) {
+        return results.filter(
+            (
+                result
+            ) =>
+                result
+                    ?.enrollment
+                    ?.studentId ===
+                    studentId ||
+                result
+                    ?.enrollment
+                    ?.student
+                    ?.id ===
+                    studentId
+        );
+    }
+
+
     return (
         <AppLayout>
             <section className="min-h-screen bg-slate-100/80 p-4 sm:p-6">
@@ -329,9 +410,7 @@ export default function ParentPortal() {
                                 : ""}
                         </h1>
 
-                        <p className="mt-1 text-sm text-slate-500">
-                            View your profile, linked children and today's Attendance.
-                        </p>
+                       
                     </header>
 
 
@@ -470,9 +549,7 @@ export default function ParentPortal() {
                                             Linked Students
                                         </h2>
 
-                                        <p className="mt-1 text-sm text-slate-500">
-                                            Children officially linked to your Parent account.
-                                        </p>
+                                     
                                     </div>
 
 
@@ -512,6 +589,11 @@ export default function ParentPortal() {
 
                                                 const attendanceItem =
                                                     findStudentAttendance(
+                                                        student?.id
+                                                    );
+
+                                                const studentResults =
+                                                    findStudentResults(
                                                         student?.id
                                                     );
 
@@ -566,6 +648,7 @@ export default function ParentPortal() {
                                                         </div>
 
 
+                                                        {/* Attendance */}
                                                         <div className="mt-5 border-t border-slate-100 pt-4">
 
                                                             <p className="text-xs font-medium text-slate-400">
@@ -600,6 +683,94 @@ export default function ParentPortal() {
                                                         </div>
 
 
+                                                        {/* Published Results */}
+                                                        <div className="mt-5 border-t border-slate-100 pt-4">
+
+                                                            <div className="flex items-center justify-between gap-3">
+
+                                                                <div>
+                                                                    <p className="text-xs font-medium text-slate-400">
+                                                                        Academic Results
+                                                                    </p>
+
+                                                                    <p className="mt-1 text-sm text-slate-500">
+                                                                        Published Results
+                                                                    </p>
+                                                                </div>
+
+
+                                                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                                                                    {studentResults.length}
+                                                                </span>
+
+                                                            </div>
+
+
+                                                            {studentResults.length ===
+                                                            0 ? (
+                                                                <p className="mt-3 text-sm text-slate-500">
+                                                                    No published Result available yet.
+                                                                </p>
+                                                            ) : (
+                                                                <div className="mt-3 space-y-2">
+
+                                                                    {studentResults.map(
+                                                                        (
+                                                                            result
+                                                                        ) => (
+                                                                            <div
+                                                                                key={
+                                                                                    result.id
+                                                                                }
+                                                                                className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"
+                                                                            >
+
+                                                                                <div className="min-w-0">
+
+                                                                                    <p className="truncate text-sm font-semibold text-slate-800">
+                                                                                        {formatText(
+                                                                                            result.quarter
+                                                                                        )}
+                                                                                    </p>
+
+
+                                                                                    <p className="mt-1 text-xs text-slate-500">
+                                                                                        {result
+                                                                                            ?.enrollment
+                                                                                            ?.term
+                                                                                            ?.name ||
+                                                                                            "Term"}
+
+                                                                                        {" • "}
+
+                                                                                        {result
+                                                                                            ?.enrollment
+                                                                                            ?.academicYear
+                                                                                            ?.name ||
+                                                                                            "Academic Year"}
+                                                                                    </p>
+
+                                                                                </div>
+
+
+                                                                                <Link
+                                                                                    to={`/results/${result.id}`}
+                                                                                    className="shrink-0 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700"
+                                                                                >
+                                                                                    View
+                                                                                </Link>
+
+                                                                            </div>
+                                                                        )
+                                                                    )}
+
+                                                                </div>
+                                                            )}
+
+                                                        </div>
+
+
+                                                        {/* Student details */}
                                                         <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
 
                                                             <div>

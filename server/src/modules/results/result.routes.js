@@ -1,9 +1,13 @@
 /**
  * Result Routes Module
  *
- * ADMIN and TEACHER can prepare and review results.
+ * ADMIN and TEACHER can prepare and review Results.
  *
- * Publishing is restricted to ADMIN for now because publishing turns
+ * PARENT:
+ * - may view only published Results belonging to linked children.
+ * - cannot generate, refresh or publish Results.
+ *
+ * Publishing remains restricted to ADMIN because publishing turns
  * a draft academic record into an official report.
  */
 
@@ -29,17 +33,21 @@ const router =
     express.Router();
 
 
+// Returns role-restricted Result records.
 router.get(
     "/",
     authenticate,
     authorize(
         "ADMIN",
-        "TEACHER"
+        "TEACHER",
+        "PARENT"
     ),
     getResults
 );
 
 
+// Generates or refreshes a Result.
+// Parents must never access this operation.
 router.post(
     "/generate",
     authenticate,
@@ -51,17 +59,21 @@ router.post(
 );
 
 
+// Returns one role-restricted detailed Result.
 router.get(
     "/:id",
     authenticate,
     authorize(
         "ADMIN",
-        "TEACHER"
+        "TEACHER",
+        "PARENT"
     ),
     getResultById
 );
 
 
+// Publishes an official Result.
+// Publishing remains Administrator-only.
 router.post(
     "/:id/publish",
     authenticate,

@@ -1,0 +1,8 @@
+{
+  "name": "rva-sis",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix client install && npm --prefix client run build && npm --prefix server install && npm --prefix server run prisma:generate",
+    "start": "npm --prefix server run prisma:deploy && npm --prefix server start"
+  }
+}

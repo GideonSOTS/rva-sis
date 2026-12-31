@@ -39,6 +39,7 @@ import {
     findResults,
     findScoresForResult,
     findTeacherAccessibleResults,
+    findParentAccessibleResultById,
     findTeacherResultAssignment,
     publishResultById,
     saveDraftResult,
@@ -536,6 +537,7 @@ export async function generateResultService(
 
 
 // Returns generated Results using role-aware access restrictions.
+// Returns generated Results using role-aware access restrictions.
 export async function getResultsService(
     filters,
     user
@@ -547,6 +549,29 @@ export async function getResultsService(
         return findResults(
             filters
         );
+    }
+
+
+    if (
+        user.role ===
+        "PARENT"
+    ) {
+        return findParentAccessibleResultById({
+            parentId:
+                user.id,
+
+            studentId:
+                filters.studentId,
+
+            termId:
+                filters.termId,
+
+            classId:
+                filters.classId,
+
+            quarter:
+                filters.quarter,
+        });
     }
 
 
@@ -594,10 +619,39 @@ export async function getResultsService(
 
 
 // Returns one generated Result after enforcing Teacher Class access.
+// Returns one generated Result using role-aware access restrictions.
 export async function getResultByIdService(
     id,
     user
 ) {
+    if (
+        user.role ===
+        "PARENT"
+    ) {
+        const result =
+            await findParentAccessibleResultById({
+                resultId:
+                    id,
+
+                parentId:
+                    user.id,
+            });
+
+
+        if (
+            !result
+        ) {
+            throw new AppError(
+                "Result not found.",
+                404
+            );
+        }
+
+
+        return result;
+    }
+
+
     const result =
         await findResultById(
             id
