@@ -1,1 +1,1 @@
-A full stack school management system. It handles student management such as enrollment, attendance, Continuous Assessment, Result preparation and publishing. It also handles staff management such as class assignment and role based visibilities, Several other functionalities include parent dashboard, admin dashboard, etc
+RVA-SIS is a cross-platform school management platform that supports student enrollment, attendance tracking, continuous assessment, result preparation and publishing, staff assignments, and role-based access for administrators, teachers, and parents.
