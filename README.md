@@ -1,0 +1,1 @@
+A full stack school management system. It handles student management such as enrollment, attendance, Continuous Assessment, Result preparation and publishing. It also handles staff management such as class assignment and role based visibilities, Several other functionalities include parent dashboard, admin dashboard, etc
